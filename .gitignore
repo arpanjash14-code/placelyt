@@ -1,0 +1,10 @@
+# Local session logs & AI context dumps
+project-logs/
+repomix-output.md
+*.patch
+
+# Editor & OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
