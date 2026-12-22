@@ -49,21 +49,3 @@ export interface SkillRelationship {
   relatedSkills: string[]
   transferableSkills: string[]
 }
-
-export interface CareerGuidance {
-  learningAreas: {
-    area: string
-    relatedSkills: string[]
-    reason: string
-  }[]
-
-  projectAreas: {
-    area: string
-    relatedSkills: string[]
-    reason: string
-  }[]
-
-  roleTypes: string[]
-  shortTermGuidance: string[]
-  longTermGuidance: string[]
-}

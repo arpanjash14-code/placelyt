@@ -1,18 +1,19 @@
-
-import { useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 
 import { AuthContext } from './AuthContext'
-
+import { UNAUTHORIZED_EVENT } from '../services/api/apiClient'
 import {
   login as loginRequest,
   register as registerRequest,
 } from '../services/auth/authService'
+import { getCurrentUser } from '../services/user/userService'
 
 import type {
   LoginRequest,
   RegisterRequest,
   RegisterResponse,
 } from '../types/auth'
+import type { User } from '../types/user'
 
 interface AuthProviderProps {
   children: ReactNode
@@ -22,12 +23,81 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   const [token, setToken] = useState<string | null>(
     () => localStorage.getItem('placelyt_token'),
   )
+  const [user, setUser] = useState<User | null>(null)
+  const [isInitializing, setIsInitializing] = useState<boolean>(
+    () => localStorage.getItem('placelyt_token') !== null,
+  )
+
+  const logout = useCallback(() => {
+    localStorage.removeItem('placelyt_token')
+    setToken(null)
+    setUser(null)
+  }, [])
+
+  const refreshUser = useCallback(async () => {
+    const currentUser = await getCurrentUser()
+    setUser(currentUser)
+  }, [])
+
+  useEffect(() => {
+    let isMounted = true
+
+    const hydrateSession = async () => {
+      if (!token) {
+        setUser(null)
+        setIsInitializing(false)
+        return
+      }
+
+      try {
+        const currentUser = await getCurrentUser()
+        if (isMounted) {
+          setUser(currentUser)
+        }
+      } catch {
+        if (isMounted) {
+          localStorage.removeItem('placelyt_token')
+          setToken(null)
+          setUser(null)
+        }
+      } finally {
+        if (isMounted) {
+          setIsInitializing(false)
+        }
+      }
+    }
+
+    void hydrateSession()
+
+    return () => {
+      isMounted = false
+    }
+  }, [token])
+
+  useEffect(() => {
+    const handleUnauthorized = () => {
+      logout()
+    }
+
+    window.addEventListener(UNAUTHORIZED_EVENT, handleUnauthorized)
+    return () => {
+      window.removeEventListener(UNAUTHORIZED_EVENT, handleUnauthorized)
+    }
+  }, [logout])
 
   const login = async (credentials: LoginRequest) => {
     const response = await loginRequest(credentials)
 
     localStorage.setItem('placelyt_token', response.token)
     setToken(response.token)
+
+    try {
+      const currentUser = await getCurrentUser()
+      setUser(currentUser)
+    } catch (error) {
+      logout()
+      throw error
+    }
   }
 
   const register = async (
@@ -36,18 +106,15 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     return await registerRequest(userData)
   }
 
-  const logout = () => {
-    localStorage.removeItem('placelyt_token')
-    setToken(null)
-  }
-
   const value = {
     token,
-    isAuthenticated: token !== null,
-    isInitializing: false,
+    user,
+    isAuthenticated: token !== null && user !== null,
+    isInitializing,
     login,
     register,
     logout,
+    refreshUser,
   }
 
   return (
