@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 
 import { getCurrentUser } from '../../services/user/userService'
 import {
@@ -385,6 +386,14 @@ const CareerPage = () => {
                     ? 'Close Career Guidance'
                     : 'View Career Guidance'}
               </button>
+
+              <Link
+                to={`/career/${career.careerPathId}`}
+                className="alternatives-button"
+                style={{ display: 'block', textAlign: 'center', marginTop: '0.5rem' }}
+              >
+                Open Full Roadmap →
+              </Link>
             </div>
           ))}
         </div>
