@@ -167,8 +167,8 @@ function DashboardPage() {
         .slice(0, 5)
         .map((path) => ({
           name:
-            path.careerPathName.length > 18
-              ? `${path.careerPathName.slice(0, 16)}…`
+            path.careerPathName.length > 26
+              ? `${path.careerPathName.slice(0, 24)}…`
               : path.careerPathName,
           score: Math.round(path.readinessScore),
         }))
@@ -176,8 +176,8 @@ function DashboardPage() {
 
     return topRecommendations.map((rec) => ({
       name:
-        rec.jobTitle.length > 18
-          ? `${rec.jobTitle.slice(0, 16)}…`
+        rec.jobTitle.length > 26
+          ? `${rec.jobTitle.slice(0, 24)}…`
           : rec.jobTitle,
       score: Math.round(rec.matchScore),
     }))
@@ -410,7 +410,7 @@ function DashboardPage() {
                   <YAxis
                     type="category"
                     dataKey="name"
-                    width={110}
+                    width={155}
                     tick={{ fill: 'var(--text-secondary)', fontSize: 12 }}
                     axisLine={false}
                     tickLine={false}
