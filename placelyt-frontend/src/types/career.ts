@@ -49,3 +49,10 @@ export interface SkillRelationship {
   relatedSkills: string[]
   transferableSkills: string[]
 }
+
+export interface CareerAIResponse {
+  summary: string
+  whyRelevant: string
+  skillGaps: string[]
+  nextSteps: string[]
+}
