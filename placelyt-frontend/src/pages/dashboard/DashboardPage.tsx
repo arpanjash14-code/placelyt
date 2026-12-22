@@ -1,282 +1,596 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import {
+  ArrowUpRight,
+  Briefcase,
+  CheckCircle2,
+  Compass,
+  FileCheck2,
+  RefreshCw,
+  Sparkles,
+  Wrench,
+} from 'lucide-react'
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts'
 
-import { getCurrentUser } from '../../services/user/userService'
+import { useAuth } from '../../context/useAuth'
 import { getStudentProfile } from '../../services/student-profile/studentProfileService'
 import { getAllJobs } from '../../services/job/jobService'
 import { getJobRecommendations } from '../../services/recommendation/recommendationService'
 import { getUserSkills } from '../../services/user-skills/userSkillService'
+import { getApplicationsByUser } from '../../services/application/applicationService'
+import { getCareerPaths } from '../../services/career/careerService'
 
-import type { User } from '../../types/user'
 import type { StudentProfile } from '../../types/studentProfile'
 import type { Job } from '../../types/job'
 import type { JobRecommendation } from '../../types/recommendation'
 import type { UserSkill } from '../../types/userSkill'
+import type { Application, ApplicationStatus } from '../../types/application'
+import type { CareerPath } from '../../types/career'
 
 import './DashboardPage.css'
 
+const STATUS_LABELS: Record<ApplicationStatus, string> = {
+  APPLIED: 'Applied',
+  UNDER_REVIEW: 'In Review',
+  SHORTLISTED: 'Shortlisted',
+  INTERVIEW: 'Interview',
+  OFFERED: 'Offered',
+  REJECTED: 'Rejected',
+  WITHDRAWN: 'Withdrawn',
+}
+
+const CHART_COLORS = ['#2563eb', '#14b8a6', '#60a5fa', '#0ea5e9', '#0d9488']
+
 function DashboardPage() {
-  const [user, setUser] = useState<User | null>(null)
+  const { user } = useAuth()
+
   const [profile, setProfile] = useState<StudentProfile | null>(null)
   const [jobs, setJobs] = useState<Job[]>([])
   const [recommendations, setRecommendations] = useState<JobRecommendation[]>([])
   const [skills, setSkills] = useState<UserSkill[]>([])
+  const [applications, setApplications] = useState<Application[]>([])
+  const [careerPaths, setCareerPaths] = useState<CareerPath[]>([])
 
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [refreshKey, setRefreshKey] = useState(0)
 
   useEffect(() => {
+    if (!user) return
+
+    let isMounted = true
+
     const fetchDashboard = async () => {
       try {
         setLoading(true)
         setError('')
 
-        const currentUser = await getCurrentUser()
-        setUser(currentUser)
-
         const results = await Promise.allSettled([
-          getStudentProfile(currentUser.id),
+          getStudentProfile(user.id),
           getAllJobs(),
-          getJobRecommendations(currentUser.id),
-          getUserSkills(currentUser.id),
+          getJobRecommendations(user.id),
+          getUserSkills(user.id),
+          getApplicationsByUser(user.id),
+          getCareerPaths(user.id),
         ])
+
+        if (!isMounted) return
 
         const [
           profileResult,
           jobsResult,
           recommendationsResult,
           skillsResult,
+          applicationsResult,
+          careerPathsResult,
         ] = results
 
-        if (profileResult.status === 'fulfilled') {
-          setProfile(profileResult.value)
-        }
-
-        if (jobsResult.status === 'fulfilled') {
-          setJobs(jobsResult.value)
-        }
-
+        if (profileResult.status === 'fulfilled') setProfile(profileResult.value)
+        if (jobsResult.status === 'fulfilled') setJobs(jobsResult.value)
         if (recommendationsResult.status === 'fulfilled') {
           setRecommendations(recommendationsResult.value)
         }
-
-        if (skillsResult.status === 'fulfilled') {
-          setSkills(skillsResult.value)
+        if (skillsResult.status === 'fulfilled') setSkills(skillsResult.value)
+        if (applicationsResult.status === 'fulfilled') {
+          setApplications(applicationsResult.value)
+        }
+        if (careerPathsResult.status === 'fulfilled') {
+          setCareerPaths(careerPathsResult.value)
         }
       } catch {
-        setError('Unable to load your dashboard. Please try again.')
+        if (isMounted) {
+          setError('Unable to load your dashboard. Please try again.')
+        }
       } finally {
-        setLoading(false)
+        if (isMounted) setLoading(false)
       }
     }
 
-    fetchDashboard()
-   }, [refreshKey])
+    void fetchDashboard()
+
+    return () => {
+      isMounted = false
+    }
+  }, [user, refreshKey])
+
+  const openJobsCount = useMemo(
+    () => jobs.filter((job) => job.status === 'OPEN').length,
+    [jobs],
+  )
+
+  const eligibleMatchesCount = useMemo(
+    () => recommendations.filter((rec) => rec.eligible).length,
+    [recommendations],
+  )
+
+  const topRecommendations = useMemo(
+    () =>
+      [...recommendations]
+        .sort((a, b) => b.matchScore - a.matchScore)
+        .slice(0, 4),
+    [recommendations],
+  )
+
+  const applicationPipelineData = useMemo(() => {
+    const counts = new Map<ApplicationStatus, number>()
+    for (const app of applications) {
+      counts.set(app.status, (counts.get(app.status) ?? 0) + 1)
+    }
+
+    const activeStatuses: ApplicationStatus[] = [
+      'APPLIED',
+      'UNDER_REVIEW',
+      'SHORTLISTED',
+      'INTERVIEW',
+      'OFFERED',
+    ]
+
+    return activeStatuses.map((status) => ({
+      stage: STATUS_LABELS[status],
+      count: counts.get(status) ?? 0,
+    }))
+  }, [applications])
+
+  const readinessChartData = useMemo(() => {
+    if (careerPaths.length > 0) {
+      return [...careerPaths]
+        .sort((a, b) => b.readinessScore - a.readinessScore)
+        .slice(0, 5)
+        .map((path) => ({
+          name:
+            path.careerPathName.length > 18
+              ? `${path.careerPathName.slice(0, 16)}…`
+              : path.careerPathName,
+          score: Math.round(path.readinessScore),
+        }))
+    }
+
+    return topRecommendations.map((rec) => ({
+      name:
+        rec.jobTitle.length > 18
+          ? `${rec.jobTitle.slice(0, 16)}…`
+          : rec.jobTitle,
+      score: Math.round(rec.matchScore),
+    }))
+  }, [careerPaths, topRecommendations])
+
+  const recentApplications = useMemo(
+    () =>
+      [...applications]
+        .sort(
+          (a, b) =>
+            new Date(b.appliedAt).getTime() - new Date(a.appliedAt).getTime(),
+        )
+        .slice(0, 4),
+    [applications],
+  )
+
+  if (!user) {
+    return null
+  }
 
   if (loading) {
-    return <p>Loading your dashboard...</p>
+    return (
+      <div className="dashboard-state-card">
+        <div className="dashboard-spinner" aria-hidden="true" />
+        <p>Loading your placement overview…</p>
+      </div>
+    )
   }
 
   if (error) {
-    return <p role="alert">{error}</p>
+    return (
+      <div className="dashboard-state-card dashboard-error" role="alert">
+        <p>{error}</p>
+        <button
+          type="button"
+          className="btn-primary"
+          onClick={() => setRefreshKey((prev) => prev + 1)}
+        >
+          Try Again
+        </button>
+      </div>
+    )
   }
-
-  if (!user) {
-    return <p>Unable to load user information.</p>
-  }
-
-  const topRecommendations = [...recommendations]
-    .sort((a, b) => b.matchScore - a.matchScore)
-    .slice(0, 3)
-
-  const availableJobs = jobs.filter((job) => job.status === 'OPEN')
 
   return (
-    <main className="dashboard">
-      <header className="dashboard-header">
-  <div>
-    <h1>Welcome, {user.name}!</h1>
-    <p>Here's an overview of your placement journey.</p>
-  </div>
+    <div className="dashboard-page">
+      <div className="dashboard-top">
+        <div>
+          <h1 className="dashboard-welcome">Welcome back, {user.name}</h1>
+          <p className="dashboard-subtitle">
+            Track eligibility, applications, and readiness across your target
+            roles.
+          </p>
+        </div>
 
-  <button
-    type="button"
-    className="dashboard-action"
-    onClick={() => setRefreshKey((prev) => prev + 1)}
-    disabled={loading}
-  >
-    Refresh Dashboard
-  </button>
-</header>
+        <button
+          type="button"
+          className="btn-secondary"
+          onClick={() => setRefreshKey((prev) => prev + 1)}
+        >
+          <RefreshCw size={15} />
+          <span>Refresh</span>
+        </button>
+      </div>
 
-{!profile && (
-  <section className="dashboard-profile-prompt">
-    <div>
-      <h2>Complete your academic profile</h2>
-      <p>
-        Add your academic details to get personalized job recommendations.
-      </p>
-    </div>
-
-    <Link to="/profile" className="dashboard-action">
-      Complete Profile
-    </Link>
-  </section>
-)}
-      <section className="dashboard-grid">
-        <article className="dashboard-card dashboard-stat">
-          <span className="dashboard-stat-label">Available Jobs</span>
-          <span className="dashboard-stat-value">{availableJobs.length}</span>
-        </article>
-
-        <article className="dashboard-card dashboard-stat">
-          <span className="dashboard-stat-label">Job Recommendations</span>
-          <span className="dashboard-stat-value">
-            {recommendations.length}
-          </span>
-        </article>
-
-        <article className="dashboard-card dashboard-stat">
-          <span className="dashboard-stat-label">Your Skills</span>
-          <span className="dashboard-stat-value">{skills.length}</span>
-        </article>
-      </section>
-
-      <section className="dashboard-content-grid">
-        <article className="dashboard-card">
-          <h2>Academic Profile</h2>
-
-          {profile ? (
-            <div className="dashboard-profile-details">
-              <div>
-                <span className="dashboard-detail-label">College</span>
-                <span className="dashboard-detail-value">
-                  {profile.college || 'Not provided'}
-                </span>
-              </div>
-
-              <div>
-                <span className="dashboard-detail-label">Degree</span>
-                <span className="dashboard-detail-value">
-                  {profile.degree || 'Not provided'}
-                </span>
-              </div>
-
-              <div>
-                <span className="dashboard-detail-label">Branch</span>
-                <span className="dashboard-detail-value">
-                  {profile.branch || 'Not provided'}
-                </span>
-              </div>
-
-              <div>
-                <span className="dashboard-detail-label">CGPA</span>
-                <span className="dashboard-detail-value">
-                  {profile.cgpa ?? 'Not provided'}
-                </span>
-              </div>
-
-              <div>
-                <span className="dashboard-detail-label">Graduation Year</span>
-                <span className="dashboard-detail-value">
-                  {profile.graduationYear ?? 'Not provided'}
-                </span>
-              </div>
-
-              <div>
-                <span className="dashboard-detail-label">Location</span>
-                <span className="dashboard-detail-value">
-                  {profile.location || 'Not provided'}
-                </span>
-              </div>
-            </div>
-          ) : (
-            <p className="dashboard-empty">
-              Your academic profile is not available. Complete your profile
-              to get personalized recommendations.
+      {!profile && (
+        <section className="profile-banner">
+          <div>
+            <h3>Complete your academic profile</h3>
+            <p>
+              Add your degree, branch, CGPA, and graduation year to unlock
+              accurate eligibility checks and recommendations.
             </p>
-          )}
+          </div>
+          <Link to="/profile" className="btn-primary">
+            Complete Profile
+            <ArrowUpRight size={16} />
+          </Link>
+        </section>
+      )}
 
-          <div className="dashboard-quick-actions">
-            <Link to="/profile" className="dashboard-action">
-              View Profile
-            </Link>
+      {/* Bento KPI Row */}
+      <section className="bento-kpi-grid" aria-label="Placement metrics">
+        <article className="bento-card kpi-card">
+          <div className="kpi-icon kpi-blue">
+            <Briefcase size={18} />
+          </div>
+          <div>
+            <span className="kpi-label">Open Roles</span>
+            <strong className="kpi-value">{openJobsCount}</strong>
           </div>
         </article>
 
-        <article className="dashboard-card">
-          <h2>Top Recommendations</h2>
+        <article className="bento-card kpi-card">
+          <div className="kpi-icon kpi-teal">
+            <CheckCircle2 size={18} />
+          </div>
+          <div>
+            <span className="kpi-label">Eligible Matches</span>
+            <strong className="kpi-value">{eligibleMatchesCount}</strong>
+          </div>
+        </article>
+
+        <article className="bento-card kpi-card">
+          <div className="kpi-icon kpi-sky">
+            <FileCheck2 size={18} />
+          </div>
+          <div>
+            <span className="kpi-label">Applications</span>
+            <strong className="kpi-value">{applications.length}</strong>
+          </div>
+        </article>
+
+        <article className="bento-card kpi-card">
+          <div className="kpi-icon kpi-navy">
+            <Wrench size={18} />
+          </div>
+          <div>
+            <span className="kpi-label">Skills Added</span>
+            <strong className="kpi-value">{skills.length}</strong>
+          </div>
+        </article>
+      </section>
+
+      {/* Bento Analytics Row (Phase 8 Merged) */}
+      <section className="bento-charts-grid" aria-label="Analytics charts">
+        <article className="bento-card chart-card">
+          <div className="card-header">
+            <div>
+              <h3>Application Pipeline</h3>
+              <p className="card-caption">Active applications by stage</p>
+            </div>
+            <Link to="/jobs" className="card-link">
+              Browse jobs
+            </Link>
+          </div>
+
+          {applications.length > 0 ? (
+            <div className="chart-container">
+              <ResponsiveContainer width="100%" height={240}>
+                <BarChart
+                  data={applicationPipelineData}
+                  margin={{ top: 8, right: 8, left: -20, bottom: 0 }}
+                >
+                  <CartesianGrid
+                    strokeDasharray="3 3"
+                    stroke="var(--border-color)"
+                    vertical={false}
+                  />
+                  <XAxis
+                    dataKey="stage"
+                    tick={{ fill: 'var(--text-muted)', fontSize: 12 }}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+                  <YAxis
+                    allowDecimals={false}
+                    tick={{ fill: 'var(--text-muted)', fontSize: 12 }}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: 'var(--bg-surface)',
+                      border: '1px solid var(--border-color)',
+                      borderRadius: '10px',
+                      color: 'var(--text-primary)',
+                    }}
+                  />
+                  <Bar dataKey="count" radius={[6, 6, 0, 0]} maxBarSize={42}>
+                    {applicationPipelineData.map((entry, idx) => (
+                      <Cell
+                        key={entry.stage}
+                        fill={CHART_COLORS[idx % CHART_COLORS.length]}
+                      />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          ) : (
+            <div className="chart-empty">
+              <p>No applications tracked yet.</p>
+              <Link to="/jobs" className="btn-secondary btn-sm">
+                Explore open roles
+              </Link>
+            </div>
+          )}
+        </article>
+
+        <article className="bento-card chart-card">
+          <div className="card-header">
+            <div>
+              <h3>
+                {careerPaths.length > 0
+                  ? 'Career Readiness'
+                  : 'Top Role Match Scores'}
+              </h3>
+              <p className="card-caption">
+                {careerPaths.length > 0
+                  ? 'Readiness % across target career paths'
+                  : 'Highest skill match scores'}
+              </p>
+            </div>
+            <Link to="/career" className="card-link">
+              View roadmap
+            </Link>
+          </div>
+
+          {readinessChartData.length > 0 ? (
+            <div className="chart-container">
+              <ResponsiveContainer width="100%" height={240}>
+                <BarChart
+                  data={readinessChartData}
+                  layout="vertical"
+                  margin={{ top: 8, right: 16, left: 8, bottom: 0 }}
+                >
+                  <CartesianGrid
+                    strokeDasharray="3 3"
+                    stroke="var(--border-color)"
+                    horizontal={false}
+                  />
+                  <XAxis
+                    type="number"
+                    domain={[0, 100]}
+                    tick={{ fill: 'var(--text-muted)', fontSize: 12 }}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+                  <YAxis
+                    type="category"
+                    dataKey="name"
+                    width={110}
+                    tick={{ fill: 'var(--text-secondary)', fontSize: 12 }}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+                  <Tooltip
+                    formatter={(value) => [`${value}%`, 'Score']}
+                    contentStyle={{
+                      backgroundColor: 'var(--bg-surface)',
+                      border: '1px solid var(--border-color)',
+                      borderRadius: '10px',
+                      color: 'var(--text-primary)',
+                    }}
+                  />
+                  <Bar
+                    dataKey="score"
+                    fill="#14b8a6"
+                    radius={[0, 6, 6, 0]}
+                    barSize={20}
+                  />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          ) : (
+            <div className="chart-empty">
+              <p>Add skills to unlock readiness insights.</p>
+              <Link to="/profile" className="btn-secondary btn-sm">
+                Update skills
+              </Link>
+            </div>
+          )}
+        </article>
+      </section>
+
+      {/* Bento Content Row */}
+      <section className="bento-content-grid">
+        <article className="bento-card">
+          <div className="card-header">
+            <div className="header-with-icon">
+              <Sparkles size={17} className="accent-blue" />
+              <h3>Top Recommendations</h3>
+            </div>
+            <Link to="/recommendations" className="card-link">
+              View all
+            </Link>
+          </div>
 
           {topRecommendations.length > 0 ? (
-            <div className="dashboard-recommendation-list">
-              {topRecommendations.map((recommendation) => (
+            <div className="item-list">
+              {topRecommendations.map((rec) => (
                 <Link
-  to={`/jobs/${recommendation.jobId}`}
-  className="dashboard-recommendation"
-  key={recommendation.jobId}
->
-  <h3>{recommendation.jobTitle}</h3>
-  <p>{recommendation.companyName}</p>
-  <span className="dashboard-match">
-    {recommendation.matchScore}% Match
-  </span>
-</Link>
+                  to={`/jobs/${rec.jobId}`}
+                  key={rec.jobId}
+                  className="list-row-link"
+                >
+                  <div className="list-row-main">
+                    <span className="row-title">{rec.jobTitle}</span>
+                    <span className="row-meta">{rec.companyName}</span>
+                  </div>
+                  <span
+                    className={`score-pill ${rec.eligible ? 'pill-teal' : 'pill-blue'}`}
+                  >
+                    {Math.round(rec.matchScore)}%
+                  </span>
+                </Link>
               ))}
             </div>
           ) : (
-            <p className="dashboard-empty">
-              No recommendations available yet.
+            <p className="empty-copy">
+              No recommendations yet. Add skills and academic details to get
+              personalized matches.
             </p>
           )}
+        </article>
 
-          <div className="dashboard-quick-actions">
-            <Link to="/recommendations" className="dashboard-action">
-              View All Recommendations
+        <article className="bento-card">
+          <div className="card-header">
+            <div className="header-with-icon">
+              <Compass size={17} className="accent-teal" />
+              <h3>Recent Applications</h3>
+            </div>
+            <Link to="/jobs" className="card-link">
+              Apply more
             </Link>
           </div>
+
+          {recentApplications.length > 0 ? (
+            <div className="item-list">
+              {recentApplications.map((app) => (
+                <Link
+                  to={`/jobs/${app.jobId}`}
+                  key={app.id}
+                  className="list-row-link"
+                >
+                  <div className="list-row-main">
+                    <span className="row-title">{app.jobTitle}</span>
+                    <span className="row-meta">{app.companyName}</span>
+                  </div>
+                  <span className="status-pill">
+                    {STATUS_LABELS[app.status]}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <p className="empty-copy">
+              You haven&apos;t applied to any roles yet. Track your first
+              application from the Jobs page.
+            </p>
+          )}
         </article>
       </section>
 
-      <section className="dashboard-content-grid">
-        <article className="dashboard-card">
-          <h2>Your Skills</h2>
+      {/* Bottom Row: Skills + Snapshot */}
+      <section className="bento-content-grid">
+        <article className="bento-card">
+          <div className="card-header">
+            <h3>Your Skills</h3>
+            <Link to="/profile" className="card-link">
+              Manage
+            </Link>
+          </div>
 
           {skills.length > 0 ? (
-            <div className="dashboard-skills">
+            <div className="skill-chips">
               {skills.map((skill) => (
-                <span className="dashboard-skill" key={skill.id}>
+                <span className="skill-chip" key={skill.id}>
                   {skill.skillName}
                   {skill.proficiency ? ` · ${skill.proficiency}` : ''}
                 </span>
               ))}
             </div>
           ) : (
-            <p className="dashboard-empty">
-              No skills added yet. Add your skills to improve your job matches.
+            <p className="empty-copy">
+              No skills added yet. Add your stack to improve job matches.
             </p>
           )}
         </article>
 
-        <article className="dashboard-card">
-          <h2>Quick Actions</h2>
-
-          <div className="dashboard-quick-actions">
-            <Link to="/jobs" className="dashboard-action">
-              Explore Jobs
-            </Link>
-
-            <Link to="/recommendations" className="dashboard-action">
-              Recommendations
-            </Link>
-
-            <Link to="/profile" className="dashboard-action">
-              My Profile
+        <article className="bento-card">
+          <div className="card-header">
+            <h3>Academic Snapshot</h3>
+            <Link to="/profile" className="card-link">
+              Edit profile
             </Link>
           </div>
+
+          {profile ? (
+            <div className="snapshot-grid">
+              <div>
+                <span className="snapshot-label">Degree</span>
+                <span className="snapshot-value">
+                  {profile.degree || '—'}
+                </span>
+              </div>
+              <div>
+                <span className="snapshot-label">Branch</span>
+                <span className="snapshot-value">
+                  {profile.branch || '—'}
+                </span>
+              </div>
+              <div>
+                <span className="snapshot-label">CGPA</span>
+                <span className="snapshot-value">{profile.cgpa ?? '—'}</span>
+              </div>
+              <div>
+                <span className="snapshot-label">Grad Year</span>
+                <span className="snapshot-value">
+                  {profile.graduationYear ?? '—'}
+                </span>
+              </div>
+            </div>
+          ) : (
+            <p className="empty-copy">
+              Academic details not set yet. Complete your profile to unlock
+              eligibility scoring.
+            </p>
+          )}
         </article>
       </section>
-    </main>
+    </div>
   )
 }
 
