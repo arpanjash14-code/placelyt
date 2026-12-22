@@ -1,7 +1,9 @@
 import { useState, type FormEvent } from 'react'
-import { Eye, EyeOff } from 'lucide-react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { ArrowRight, Eye, EyeOff, Moon, Sparkles, Sun } from 'lucide-react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/useAuth'
+import { useTheme } from '../../context/useTheme'
+import './AuthPages.css'
 
 interface LoginLocationState {
   from?: {
@@ -10,7 +12,8 @@ interface LoginLocationState {
 }
 
 function LoginPage() {
-  const { login } = useAuth()
+  const { login, loginDemo } = useAuth()
+  const { theme, toggleTheme } = useTheme()
   const navigate = useNavigate()
   const location = useLocation()
 
@@ -18,6 +21,7 @@ function LoginPage() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [isLoading, setIsLoading] = useState(false)
+  const [isDemoLoading, setIsDemoLoading] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
 
   const state = location.state as LoginLocationState | null
@@ -30,11 +34,7 @@ function LoginPage() {
     setIsLoading(true)
 
     try {
-      await login({
-        email,
-        password,
-      })
-
+      await login({ email, password })
       navigate(redirectPath, { replace: true })
     } catch {
       setError('Invalid email or password.')
@@ -43,58 +43,134 @@ function LoginPage() {
     }
   }
 
+  const handleDemoLogin = async () => {
+    setError('')
+    setIsDemoLoading(true)
+
+    try {
+      await loginDemo()
+      navigate('/dashboard', { replace: true })
+    } catch {
+      setError('Demo account is currently unavailable. Please sign in manually.')
+    } finally {
+      setIsDemoLoading(false)
+    }
+  }
+
   return (
-    <main>
-      <h1>Login</h1>
+    <div className="auth-page">
+      <header className="auth-topbar">
+        <Link to="/" className="auth-brand">
+          <span className="auth-brand-mark" aria-hidden="true">
+            P
+          </span>
+          <span className="brand-font">
+            Place<span className="auth-brand-accent">lyt</span>
+          </span>
+        </Link>
 
-      <form onSubmit={handleSubmit}>
-        <div>
-          <label htmlFor="email">Email</label>
+        <button
+          type="button"
+          className="auth-theme-btn"
+          onClick={toggleTheme}
+          aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
+        >
+          {theme === 'light' ? <Moon size={18} /> : <Sun size={18} />}
+        </button>
+      </header>
 
-          <input
-            id="email"
-            type="email"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            required
-          />
-        </div>
+      <main className="auth-main">
+        <section className="auth-card">
+          <div className="auth-header">
+            <span className="auth-eyebrow brand-font">
+              Tracking Your Next Milestone
+            </span>
+            <h1 className="auth-title">Welcome back</h1>
+            <p className="auth-subtitle">
+              Sign in to view your placement pipeline and career readiness.
+            </p>
+          </div>
 
-        <div>
-          <label htmlFor="password">Password</label>
-
-          <div>
-            <input
-              id="password"
-              type={showPassword ? 'text' : 'password'}
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              required
-            />
-
+          <div className="auth-demo-box">
             <button
               type="button"
-              onClick={() => setShowPassword((current) => !current)}
-              aria-label={
-                showPassword ? 'Hide password' : 'Show password'
-              }
+              className="auth-demo-btn"
+              onClick={handleDemoLogin}
+              disabled={isDemoLoading || isLoading}
             >
-              {showPassword ? (
-                <EyeOff size={18} />
-              ) : (
-                <Eye size={18} />
-              )}
+              <Sparkles size={17} />
+              {isDemoLoading ? 'Loading Demo Account...' : 'Try Demo Account'}
             </button>
+            <p className="auth-demo-caption">
+              Instant 1-click access with sample skills, jobs, applications & AI roadmap.
+            </p>
           </div>
-        </div>
 
-        {error && <p role="alert">{error}</p>}
+          <div className="auth-divider">or sign in with email</div>
 
-        <button type="submit" disabled={isLoading}>
-          {isLoading ? 'Logging in...' : 'Login'}
-        </button>
-      </form>
-    </main>
+          <form className="auth-form" onSubmit={handleSubmit}>
+            <div className="auth-field">
+              <label className="auth-label" htmlFor="email">
+                Email
+              </label>
+              <input
+                id="email"
+                className="auth-input"
+                type="email"
+                placeholder="you@college.edu"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                required
+              />
+            </div>
+
+            <div className="auth-field">
+              <label className="auth-label" htmlFor="password">
+                Password
+              </label>
+              <div className="auth-input-wrap">
+                <input
+                  id="password"
+                  className="auth-input"
+                  type={showPassword ? 'text' : 'password'}
+                  placeholder="Enter your password"
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  required
+                />
+                <button
+                  type="button"
+                  className="auth-eye-btn"
+                  onClick={() => setShowPassword((current) => !current)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
+            </div>
+
+            {error && (
+              <p className="auth-error" role="alert">
+                {error}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              className="auth-submit-btn"
+              disabled={isLoading || isDemoLoading}
+            >
+              {isLoading ? 'Signing in...' : 'Sign in'}
+              {!isLoading && <ArrowRight size={17} />}
+            </button>
+          </form>
+
+          <p className="auth-footer">
+            New to Placelyt? <Link to="/register">Create an account</Link>
+          </p>
+        </section>
+      </main>
+    </div>
   )
 }
 

@@ -109,14 +109,20 @@
   font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
+  cursor: pointer;
   transition:
     background-color var(--transition-fast),
     border-color var(--transition-fast),
     transform var(--transition-fast);
 }
 
-.landing-btn:hover {
+.landing-btn:hover:not(:disabled) {
   transform: translateY(-1px);
+}
+
+.landing-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
 }
 
 .landing-btn-lg {

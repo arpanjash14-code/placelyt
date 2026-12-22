@@ -28,9 +28,9 @@ apiClient.interceptors.response.use(
   (error) => {
     const status = error.response?.status
     const requestUrl: string = error.config?.url ?? ''
-    const isLoginRequest = requestUrl.includes('/api/auth/login')
+    const isAuthRequest = requestUrl.includes('/api/auth/')
 
-    if (status === 401 && !isLoginRequest) {
+    if (status === 401 && !isAuthRequest) {
       localStorage.removeItem('placelyt_token')
       window.dispatchEvent(new Event(UNAUTHORIZED_EVENT))
     }

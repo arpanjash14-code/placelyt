@@ -1,4 +1,5 @@
-import { Link } from 'react-router-dom'
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import {
   ArrowRight,
   BarChart3,
@@ -56,8 +57,24 @@ const steps = [
 ]
 
 function LandingPage() {
-  const { isAuthenticated } = useAuth()
+  const { isAuthenticated, loginDemo } = useAuth()
   const { theme, toggleTheme } = useTheme()
+  const navigate = useNavigate()
+  const [isDemoLoading, setIsDemoLoading] = useState(false)
+  const [demoError, setDemoError] = useState('')
+
+  const handleDemoLogin = async () => {
+    setDemoError('')
+    setIsDemoLoading(true)
+    try {
+      await loginDemo()
+      navigate('/dashboard', { replace: true })
+    } catch {
+      setDemoError('Demo login is unavailable right now. Please sign in or create an account.')
+    } finally {
+      setIsDemoLoading(false)
+    }
+  }
 
   return (
     <div className="landing-page">
@@ -126,22 +143,40 @@ function LandingPage() {
             </p>
 
             <div className="landing-cta-row">
-              <Link
-                to={isAuthenticated ? '/dashboard' : '/register'}
-                className="landing-btn landing-btn-primary landing-btn-lg"
-              >
-                {isAuthenticated ? 'Go to Dashboard' : 'Create Free Account'}
-                <ArrowRight size={18} />
-              </Link>
-              {!isAuthenticated && (
+              {isAuthenticated ? (
                 <Link
-                  to="/login"
-                  className="landing-btn landing-btn-secondary landing-btn-lg"
+                  to="/dashboard"
+                  className="landing-btn landing-btn-primary landing-btn-lg"
                 >
-                  Sign in to Placelyt
+                  Go to Dashboard
+                  <ArrowRight size={18} />
                 </Link>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={handleDemoLogin}
+                    disabled={isDemoLoading}
+                    className="landing-btn landing-btn-primary landing-btn-lg"
+                  >
+                    <Sparkles size={18} />
+                    {isDemoLoading ? 'Loading Demo...' : 'Try Live Demo'}
+                  </button>
+                  <Link
+                    to="/register"
+                    className="landing-btn landing-btn-secondary landing-btn-lg"
+                  >
+                    Create Free Account
+                    <ArrowRight size={18} />
+                  </Link>
+                </>
               )}
             </div>
+            {demoError && (
+              <p role="alert" style={{ color: 'var(--status-danger-text)', marginTop: 12, fontSize: '0.9rem' }}>
+                {demoError}
+              </p>
+            )}
 
             <div className="landing-trust-row">
               <span className="landing-trust-item">

@@ -4,6 +4,7 @@ import { AuthContext } from './AuthContext'
 import { UNAUTHORIZED_EVENT } from '../services/api/apiClient'
 import {
   login as loginRequest,
+  loginDemo as loginDemoRequest,
   register as registerRequest,
 } from '../services/auth/authService'
 import { getCurrentUser } from '../services/user/userService'
@@ -85,11 +86,9 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     }
   }, [logout])
 
-  const login = async (credentials: LoginRequest) => {
-    const response = await loginRequest(credentials)
-
-    localStorage.setItem('placelyt_token', response.token)
-    setToken(response.token)
+  const establishSession = async (newToken: string) => {
+    localStorage.setItem('placelyt_token', newToken)
+    setToken(newToken)
 
     try {
       const currentUser = await getCurrentUser()
@@ -98,6 +97,16 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       logout()
       throw error
     }
+  }
+
+  const login = async (credentials: LoginRequest) => {
+    const response = await loginRequest(credentials)
+    await establishSession(response.token)
+  }
+
+  const loginDemo = async () => {
+    const response = await loginDemoRequest()
+    await establishSession(response.token)
   }
 
   const register = async (
@@ -112,6 +121,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     isAuthenticated: token !== null && user !== null,
     isInitializing,
     login,
+    loginDemo,
     register,
     logout,
     refreshUser,

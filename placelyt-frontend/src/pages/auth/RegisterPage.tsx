@@ -1,10 +1,13 @@
 import { useState, type FormEvent } from 'react'
-import { Eye, EyeOff } from 'lucide-react'
-import { useNavigate } from 'react-router-dom'
+import { ArrowRight, Check, Circle, Eye, EyeOff, Moon, Sun } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/useAuth'
+import { useTheme } from '../../context/useTheme'
+import './AuthPages.css'
 
 function RegisterPage() {
   const { register } = useAuth()
+  const { theme, toggleTheme } = useTheme()
   const navigate = useNavigate()
 
   const [name, setName] = useState('')
@@ -31,8 +34,7 @@ function RegisterPage() {
     hasNumber &&
     hasSpecialCharacter
 
-  const passwordsMatch =
-    password.length > 0 && password === confirmPassword
+  const passwordsMatch = password.length > 0 && password === confirmPassword
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -52,12 +54,7 @@ function RegisterPage() {
     setIsLoading(true)
 
     try {
-      await register({
-        name,
-        email,
-        password,
-      })
-
+      await register({ name, email, password })
       navigate('/login', { replace: true })
     } catch {
       setError('Registration failed. Please try again.')
@@ -67,118 +64,180 @@ function RegisterPage() {
   }
 
   return (
-    <main>
-      <h1>Create your Placelyt account</h1>
-
-      <form onSubmit={handleSubmit}>
-        <div>
-          <label htmlFor="name">Name</label>
-          <input
-            id="name"
-            type="text"
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            required
-          />
-        </div>
-
-        <div>
-          <label htmlFor="email">Email</label>
-          <input
-            id="email"
-            type="email"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            required
-          />
-        </div>
-
-        <div>
-          <label htmlFor="password">Password</label>
-
-          <div>
-            <input
-              id="password"
-              type={showPassword ? 'text' : 'password'}
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              required
-            />
-
-            <button
-              type="button"
-              onClick={() => setShowPassword((current) => !current)}
-              aria-label={showPassword ? 'Hide password' : 'Show password'}
-            >
-              {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-            </button>
-          </div>
-        </div>
-
-        <div>
-          <p>Password requirements:</p>
-
-          <ul>
-            <li>{hasMinimumLength ? '✓' : '○'} At least 8 characters</li>
-            <li>{hasUppercase ? '✓' : '○'} One uppercase letter</li>
-            <li>{hasLowercase ? '✓' : '○'} One lowercase letter</li>
-            <li>{hasNumber ? '✓' : '○'} One number</li>
-            <li>
-              {hasSpecialCharacter ? '✓' : '○'} One special character
-            </li>
-          </ul>
-        </div>
-
-        <div>
-          <label htmlFor="confirm-password">Confirm password</label>
-
-          <div>
-            <input
-              id="confirm-password"
-              type={showConfirmPassword ? 'text' : 'password'}
-              value={confirmPassword}
-              onChange={(event) => setConfirmPassword(event.target.value)}
-              required
-            />
-
-            <button
-              type="button"
-              onClick={() =>
-                setShowConfirmPassword((current) => !current)
-              }
-              aria-label={
-                showConfirmPassword
-                  ? 'Hide confirm password'
-                  : 'Show confirm password'
-              }
-            >
-              {showConfirmPassword ? (
-                <EyeOff size={18} />
-              ) : (
-                <Eye size={18} />
-              )}
-            </button>
-          </div>
-        </div>
-
-        {confirmPassword.length > 0 && (
-          <p>
-            {passwordsMatch
-              ? 'Passwords match.'
-              : 'Passwords do not match.'}
-          </p>
-        )}
-
-        {error && <p role="alert">{error}</p>}
+    <div className="auth-page">
+      <header className="auth-topbar">
+        <Link to="/" className="auth-brand">
+          <span className="auth-brand-mark" aria-hidden="true">
+            P
+          </span>
+          <span className="brand-font">
+            Place<span className="auth-brand-accent">lyt</span>
+          </span>
+        </Link>
 
         <button
-          type="submit"
-          disabled={isLoading || !isPasswordValid || !passwordsMatch}
+          type="button"
+          className="auth-theme-btn"
+          onClick={toggleTheme}
+          aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
         >
-          {isLoading ? 'Creating account...' : 'Create account'}
+          {theme === 'light' ? <Moon size={18} /> : <Sun size={18} />}
         </button>
-      </form>
-    </main>
+      </header>
+
+      <main className="auth-main">
+        <section className="auth-card">
+          <div className="auth-header">
+            <span className="auth-eyebrow brand-font">Get Started</span>
+            <h1 className="auth-title">Create your account</h1>
+            <p className="auth-subtitle">
+              Track eligibility, applications, and career roadmaps in one place.
+            </p>
+          </div>
+
+          <form className="auth-form" onSubmit={handleSubmit}>
+            <div className="auth-field">
+              <label className="auth-label" htmlFor="name">
+                Full Name
+              </label>
+              <input
+                id="name"
+                className="auth-input"
+                type="text"
+                placeholder="Your full name"
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                required
+              />
+            </div>
+
+            <div className="auth-field">
+              <label className="auth-label" htmlFor="email">
+                Email
+              </label>
+              <input
+                id="email"
+                className="auth-input"
+                type="email"
+                placeholder="you@college.edu"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                required
+              />
+            </div>
+
+            <div className="auth-field">
+              <label className="auth-label" htmlFor="password">
+                Password
+              </label>
+              <div className="auth-input-wrap">
+                <input
+                  id="password"
+                  className="auth-input"
+                  type={showPassword ? 'text' : 'password'}
+                  placeholder="Create a strong password"
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  required
+                />
+                <button
+                  type="button"
+                  className="auth-eye-btn"
+                  onClick={() => setShowPassword((current) => !current)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
+            </div>
+
+            <div className="auth-requirements">
+              <p className="auth-requirements-title">Password requirements</p>
+              <ul className="auth-requirements-list">
+                <li className={`auth-req-item ${hasMinimumLength ? 'met' : ''}`}>
+                  {hasMinimumLength ? <Check size={13} /> : <Circle size={13} />}
+                  8+ characters
+                </li>
+                <li className={`auth-req-item ${hasUppercase ? 'met' : ''}`}>
+                  {hasUppercase ? <Check size={13} /> : <Circle size={13} />}
+                  Uppercase letter
+                </li>
+                <li className={`auth-req-item ${hasLowercase ? 'met' : ''}`}>
+                  {hasLowercase ? <Check size={13} /> : <Circle size={13} />}
+                  Lowercase letter
+                </li>
+                <li className={`auth-req-item ${hasNumber ? 'met' : ''}`}>
+                  {hasNumber ? <Check size={13} /> : <Circle size={13} />}
+                  One number
+                </li>
+                <li className={`auth-req-item ${hasSpecialCharacter ? 'met' : ''}`}>
+                  {hasSpecialCharacter ? <Check size={13} /> : <Circle size={13} />}
+                  Special character
+                </li>
+              </ul>
+            </div>
+
+            <div className="auth-field">
+              <label className="auth-label" htmlFor="confirm-password">
+                Confirm Password
+              </label>
+              <div className="auth-input-wrap">
+                <input
+                  id="confirm-password"
+                  className="auth-input"
+                  type={showConfirmPassword ? 'text' : 'password'}
+                  placeholder="Re-enter your password"
+                  value={confirmPassword}
+                  onChange={(event) => setConfirmPassword(event.target.value)}
+                  required
+                />
+                <button
+                  type="button"
+                  className="auth-eye-btn"
+                  onClick={() => setShowConfirmPassword((current) => !current)}
+                  aria-label={
+                    showConfirmPassword
+                      ? 'Hide confirm password'
+                      : 'Show confirm password'
+                  }
+                >
+                  {showConfirmPassword ? (
+                    <EyeOff size={18} />
+                  ) : (
+                    <Eye size={18} />
+                  )}
+                </button>
+              </div>
+            </div>
+
+            {confirmPassword.length > 0 && (
+              <p className={`auth-match-note ${passwordsMatch ? 'ok' : 'bad'}`}>
+                {passwordsMatch ? 'Passwords match.' : 'Passwords do not match.'}
+              </p>
+            )}
+
+            {error && (
+              <p className="auth-error" role="alert">
+                {error}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              className="auth-submit-btn"
+              disabled={isLoading || !isPasswordValid || !passwordsMatch}
+            >
+              {isLoading ? 'Creating account...' : 'Create account'}
+              {!isLoading && <ArrowRight size={17} />}
+            </button>
+          </form>
+
+          <p className="auth-footer">
+            Already have an account? <Link to="/login">Sign in</Link>
+          </p>
+        </section>
+      </main>
+    </div>
   )
 }
 
