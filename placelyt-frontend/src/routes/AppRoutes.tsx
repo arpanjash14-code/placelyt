@@ -9,6 +9,7 @@ import RecommendationsPage from '../pages/recommendations/RecommendationsPage'
 import ProfilePage from '../pages/profile/ProfilePage'
 import CareerPage from '../pages/career/CareerPage'
 import CareerDetailsPage from '../pages/career/CareerDetailsPage'
+import AppLayout from '../components/layout/AppLayout'
 import ProtectedRoute from './ProtectedRoute'
 
 function AppRoutes() {
@@ -20,21 +21,23 @@ function AppRoutes() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
 
-        {/* Protected routes */}
+        {/* Protected routes wrapped in shared AppLayout */}
         <Route element={<ProtectedRoute />}>
-          <Route path="/dashboard" element={<DashboardPage />} />
-          <Route path="/jobs" element={<JobsPage />} />
-          <Route path="/jobs/:jobId" element={<JobDetailsPage />} />
-          <Route
-            path="/recommendations"
-            element={<RecommendationsPage />}
-          />
-          <Route path="/profile" element={<ProfilePage />} />
-          <Route path="/career" element={<CareerPage />} />
-          <Route
-            path="/career/:careerId"
-            element={<CareerDetailsPage />}
-          />
+          <Route element={<AppLayout />}>
+            <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/jobs" element={<JobsPage />} />
+            <Route path="/jobs/:jobId" element={<JobDetailsPage />} />
+            <Route
+              path="/recommendations"
+              element={<RecommendationsPage />}
+            />
+            <Route path="/profile" element={<ProfilePage />} />
+            <Route path="/career" element={<CareerPage />} />
+            <Route
+              path="/career/:careerId"
+              element={<CareerDetailsPage />}
+            />
+          </Route>
         </Route>
       </Routes>
     </BrowserRouter>
