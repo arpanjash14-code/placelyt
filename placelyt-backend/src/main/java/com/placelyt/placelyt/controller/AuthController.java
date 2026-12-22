@@ -25,4 +25,11 @@ public class AuthController {
                 authenticationService.login(request)
         );
     }
+
+    @PostMapping("/demo")
+    public ResponseEntity<LoginResponse> loginDemo() {
+        return ResponseEntity.ok(
+                authenticationService.loginDemo()
+        );
+    }
 }

@@ -3,6 +3,7 @@ package com.placelyt.placelyt.service;
 import com.placelyt.placelyt.dto.LoginRequest;
 import com.placelyt.placelyt.dto.LoginResponse;
 import com.placelyt.placelyt.exception.InvalidCredentialsException;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -15,17 +16,25 @@ public class AuthenticationService {
 
     private final AuthenticationManager authenticationManager;
     private final JwtService jwtService;
+    private final CustomUserDetailsService customUserDetailsService;
+    private final boolean demoEnabled;
+    private final String demoEmail;
 
     public AuthenticationService(
             AuthenticationManager authenticationManager,
-            JwtService jwtService
+            JwtService jwtService,
+            CustomUserDetailsService customUserDetailsService,
+            @Value("${app.demo.enabled:true}") boolean demoEnabled,
+            @Value("${app.demo.email:demo@placelyt.dev}") String demoEmail
     ) {
         this.authenticationManager = authenticationManager;
         this.jwtService = jwtService;
+        this.customUserDetailsService = customUserDetailsService;
+        this.demoEnabled = demoEnabled;
+        this.demoEmail = demoEmail;
     }
 
     public LoginResponse login(LoginRequest request) {
-
         try {
             Authentication authentication = authenticationManager.authenticate(
                     new UsernamePasswordAuthenticationToken(
@@ -34,15 +43,21 @@ public class AuthenticationService {
                     )
             );
 
-            UserDetails userDetails =
-                    (UserDetails) authentication.getPrincipal();
-
+            UserDetails userDetails = (UserDetails) authentication.getPrincipal();
             String token = jwtService.generateToken(userDetails);
-
             return new LoginResponse(token);
 
         } catch (BadCredentialsException exception) {
             throw new InvalidCredentialsException("Invalid email or password");
         }
+    }
+
+    public LoginResponse loginDemo() {
+        if (!demoEnabled) {
+            throw new InvalidCredentialsException("Demo login is disabled");
+        }
+        UserDetails userDetails = customUserDetailsService.loadUserByUsername(demoEmail);
+        String token = jwtService.generateToken(userDetails);
+        return new LoginResponse(token);
     }
 }
