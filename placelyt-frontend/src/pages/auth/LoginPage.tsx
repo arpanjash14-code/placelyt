@@ -3,6 +3,7 @@ import { ArrowRight, Eye, EyeOff, Moon, Sparkles, Sun } from 'lucide-react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/useAuth'
 import { useTheme } from '../../context/useTheme'
+import { PlacelytLogo } from '../../components/brand/PlacelytLogo'
 import './AuthPages.css'
 
 interface LoginLocationState {
@@ -60,13 +61,8 @@ function LoginPage() {
   return (
     <div className="auth-page">
       <header className="auth-topbar">
-        <Link to="/" className="auth-brand">
-          <span className="auth-brand-mark" aria-hidden="true">
-            P
-          </span>
-          <span className="brand-font">
-            Place<span className="auth-brand-accent">lyt</span>
-          </span>
+        <Link to="/" className="auth-brand" aria-label="Placelyt Home">
+          <PlacelytLogo size="md" />
         </Link>
 
         <button

@@ -1,0 +1,76 @@
+.placelyt-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  user-select: none;
+  line-height: 1;
+}
+
+.placelyt-logo__mark {
+  display: block;
+  flex-shrink: 0;
+}
+
+.placelyt-logo__text {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding-top: 2px;
+}
+
+.placelyt-logo__wordmark {
+  font-family: var(--font-heading, 'Manrope', 'DM Sans', sans-serif);
+  font-weight: 800;
+  font-style: italic;
+  letter-spacing: -0.035em;
+  line-height: 1;
+}
+
+.placelyt-logo--sm .placelyt-logo__wordmark {
+  font-size: 1.2rem;
+}
+
+.placelyt-logo--md .placelyt-logo__wordmark {
+  font-size: 1.5rem;
+}
+
+.placelyt-logo--lg .placelyt-logo__wordmark {
+  font-size: 2.2rem;
+}
+
+/* Light Variant (from Brand Identity Board: #0B1220 + #2563EB) */
+.placelyt-logo--light .placelyt-logo__place {
+  color: #0B1220;
+}
+
+.placelyt-logo--light .placelyt-logo__lyt {
+  color: #2563EB;
+}
+
+/* Dark Variant (from Brand Identity Board: #FFFFFF + #14B8A6) */
+.placelyt-logo--dark .placelyt-logo__place {
+  color: #FFFFFF;
+}
+
+.placelyt-logo--dark .placelyt-logo__lyt {
+  color: #14B8A6;
+}
+
+.placelyt-logo__tagline {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.68rem;
+  font-weight: 500;
+  font-style: italic;
+  letter-spacing: 0.01em;
+  color: var(--color-text-secondary);
+}
+
+.placelyt-logo__rule {
+  display: inline-block;
+  width: 14px;
+  height: 1.5px;
+  border-radius: 999px;
+  background-color: #14B8A6;
+}

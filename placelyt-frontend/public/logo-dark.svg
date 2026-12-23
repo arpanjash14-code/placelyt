@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 404 108" fill="none">
+  <defs>
+    <linearGradient id="pl-blue-dark" x1="14" y1="96" x2="110" y2="14" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2563EB"/>
+      <stop offset="55%" stop-color="#3B82F6"/>
+      <stop offset="100%" stop-color="#60A5FA"/>
+    </linearGradient>
+    <linearGradient id="pl-step-dark" x1="2" y1="104" x2="46" y2="88" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1D4ED8"/>
+      <stop offset="100%" stop-color="#3B82F6"/>
+    </linearGradient>
+    <linearGradient id="pl-teal-dark" x1="26" y1="57" x2="117" y2="7" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0EA5E9"/>
+      <stop offset="45%" stop-color="#14B8A6"/>
+      <stop offset="100%" stop-color="#2DD4BF"/>
+    </linearGradient>
+    <linearGradient id="pl-foot-dark" x1="50" y1="78" x2="69" y2="104" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#93C5FD"/>
+      <stop offset="100%" stop-color="#60A5FA"/>
+    </linearGradient>
+    <mask id="pl-mask-dark">
+      <rect width="138" height="106" fill="white"/>
+      <path d="M24 49 H75 L104 20" stroke="black" stroke-width="22" stroke-linecap="butt" stroke-linejoin="round"/>
+      <polygon points="86,10 120,4 115,38" fill="black"/>
+    </mask>
+  </defs>
+
+  <g>
+    <path d="M50 14 H78 A32 32 0 0 1 78 78 H50 Z M67 31 V61 H78 A15 15 0 0 0 78 31 Z" fill-rule="evenodd" fill="url(#pl-blue-dark)" mask="url(#pl-mask-dark)"/>
+    <path d="M50 78 H69 V86 C69 96 60.5 104 50 104 V78 Z" fill="url(#pl-foot-dark)"/>
+    <path d="M14 88 H46 V104 H2 L7.8 92.4 C9 89.8 11.2 88 14 88 Z" fill="url(#pl-step-dark)"/>
+    <path d="M26 66 H46 V82 H14 L19.8 70.4 C21 67.8 23.2 66 26 66 Z" fill="url(#pl-blue-dark)"/>
+    <path d="M36 41 H71.7 L95.35 17.35 L89.85 11.85 L117 7 L112.15 34.15 L106.65 28.65 L81.3 54 C79.5 55.8 77 57 74.3 57 H26 L31.8 45.4 C33 42.8 34.2 41 36 41 Z" fill="url(#pl-teal-dark)"/>
+    <path d="M127 1 L128.9 5.6 L133.5 7.5 L128.9 9.4 L127 14 L125.1 9.4 L120.5 7.5 L125.1 5.6 Z" fill="#2DD4BF"/>
+  </g>
+
+  <text x="140" y="76" font-family="'Manrope', 'DM Sans', system-ui, -apple-system, sans-serif" font-weight="800" font-style="italic" font-size="60" letter-spacing="-1.8">
+    <tspan fill="#FFFFFF">Place</tspan><tspan fill="#14B8A6">lyt</tspan>
+  </text>
+</svg>

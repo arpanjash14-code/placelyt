@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 import { useAuth } from '../../context/useAuth'
 import { useTheme } from '../../context/useTheme'
+import { PlacelytLogo } from '../brand/PlacelytLogo'
 import './AppLayout.css'
 
 const navItems = [
@@ -66,13 +67,9 @@ export function AppLayout() {
             to="/dashboard"
             className="brand-link"
             onClick={closeMobileMenu}
+            aria-label="Placelyt Dashboard"
           >
-            <span className="brand-mark" aria-hidden="true">
-              P
-            </span>
-            <span className="brand-wordmark brand-font">
-              Place<span className="brand-accent">lyt</span>
-            </span>
+            <PlacelytLogo size="md" />
           </NavLink>
 
           <button

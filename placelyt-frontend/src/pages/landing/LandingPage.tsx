@@ -12,6 +12,7 @@ import {
 } from 'lucide-react'
 import { useAuth } from '../../context/useAuth'
 import { useTheme } from '../../context/useTheme'
+import { PlacelytLogo } from '../../components/brand/PlacelytLogo'
 import './LandingPage.css'
 
 const pillars = [
@@ -80,13 +81,8 @@ function LandingPage() {
     <div className="landing-page">
       <header className="landing-nav">
         <div className="landing-container landing-nav-inner">
-          <Link to="/" className="landing-brand">
-            <span className="landing-brand-mark" aria-hidden="true">
-              P
-            </span>
-            <span className="landing-brand-wordmark brand-font">
-              Place<span className="landing-brand-accent">lyt</span>
-            </span>
+          <Link to="/" className="landing-brand" aria-label="Placelyt Home">
+            <PlacelytLogo size="md" />
           </Link>
 
           <div className="landing-nav-actions">
@@ -264,9 +260,7 @@ function LandingPage() {
 
       <footer className="landing-footer">
         <div className="landing-container landing-footer-inner">
-          <span className="landing-footer-brand brand-font">
-            Place<span className="landing-brand-accent">lyt</span>
-          </span>
+          <PlacelytLogo size="sm" />
           <span className="landing-footer-copy">
             Tracking Your Next Milestone
           </span>
