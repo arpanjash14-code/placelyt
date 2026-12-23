@@ -1,0 +1,460 @@
+.job-details-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  max-width: 1120px;
+}
+
+.job-details-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  width: fit-content;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-decoration: none;
+  transition: color var(--transition-fast);
+}
+
+.job-details-back:hover {
+  color: var(--color-blue);
+}
+
+/* 2-Column Editorial Layout */
+.job-details-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.job-details-main {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  min-width: 0;
+}
+
+.job-details-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  position: sticky;
+  top: calc(var(--header-height) + 1.25rem);
+}
+
+/* Editorial Cards */
+.jd-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 1.5rem;
+}
+
+.jd-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.jd-hero__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.jd-hero__title {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 1.75rem;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  color: var(--text-primary);
+}
+
+.jd-hero__company {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-top: 0.35rem;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.jd-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  padding: 0.28rem 0.72rem;
+  border-radius: var(--radius-pill);
+  background: var(--status-success-bg);
+  color: var(--status-success-text);
+}
+
+.jd-status-pill--closed {
+  background: var(--status-danger-bg);
+  color: var(--status-danger-text);
+}
+
+.jd-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1.25rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--border-color);
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+}
+
+.jd-meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.jd-meta-item strong {
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+/* Section Typography */
+.jd-section-title {
+  margin: 0 0 0.85rem;
+  font-family: var(--font-heading);
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.jd-description {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.72;
+  color: var(--text-secondary);
+  white-space: pre-line;
+}
+
+/* Criteria Grid */
+.jd-criteria-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem;
+}
+
+.jd-criterion {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.85rem 1rem;
+  background: var(--bg-base);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+}
+
+.jd-criterion__label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.jd-criterion__value {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+/* Skill Chips */
+.jd-skills-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.jd-skill-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 0.32rem 0.72rem;
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface-muted);
+  border: 1px solid var(--border-color);
+  color: var(--text-secondary);
+}
+
+.jd-skill-chip--matched {
+  background: var(--status-success-bg);
+  border-color: transparent;
+  color: var(--status-success-text);
+}
+
+.jd-skill-chip--missing {
+  background: var(--status-warning-bg);
+  border-color: transparent;
+  color: var(--status-warning-text);
+}
+
+/* Eligibility Panel */
+.jd-elig-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.92rem;
+  font-weight: 700;
+  margin-bottom: 1rem;
+}
+
+.jd-elig-banner--pass {
+  background: var(--status-success-bg);
+  color: var(--status-success-text);
+}
+
+.jd-elig-banner--fail {
+  background: var(--status-warning-bg);
+  color: var(--status-warning-text);
+}
+
+.jd-elig-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.jd-elig-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+}
+
+.jd-elig-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.jd-elig-tag--pass {
+  color: var(--status-success-text);
+}
+
+.jd-elig-tag--fail {
+  color: var(--status-danger-text);
+}
+
+.jd-elig-reasons {
+  margin: 1rem 0 0;
+  padding: 0.75rem 0.9rem;
+  background: var(--bg-base);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.jd-elig-reasons ul {
+  margin: 0.35rem 0 0;
+  padding-left: 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+/* Application Form & Status Panel */
+.jd-apply-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.jd-form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.jd-form-field label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.jd-input,
+.jd-textarea {
+  width: 100%;
+  font-family: var(--font-body);
+  font-size: 0.88rem;
+  color: var(--text-primary);
+  background: var(--bg-base);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  padding: 0.6rem 0.75rem;
+  transition: border-color var(--transition-fast);
+}
+
+.jd-textarea {
+  min-height: 84px;
+  resize: vertical;
+}
+
+.jd-input:focus,
+.jd-textarea:focus {
+  outline: none;
+  border-color: var(--color-blue);
+}
+
+.jd-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  height: 42px;
+  padding: 0 1rem;
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  font-weight: 600;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.jd-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.jd-btn--primary {
+  width: 100%;
+  background: var(--color-blue);
+  color: var(--text-on-accent);
+}
+
+.jd-btn--primary:hover:not(:disabled) {
+  background: var(--color-blue-hover);
+}
+
+.jd-btn--danger-outline {
+  width: 100%;
+  background: transparent;
+  border-color: var(--border-strong);
+  color: var(--status-danger-text);
+}
+
+.jd-btn--danger-outline:hover:not(:disabled) {
+  background: var(--status-danger-bg);
+  border-color: transparent;
+}
+
+.jd-btn--ghost {
+  background: var(--bg-surface-muted);
+  color: var(--text-secondary);
+}
+
+.jd-confirm-row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.jd-confirm-row .jd-btn {
+  flex: 1;
+}
+
+.jd-feedback {
+  font-size: 0.84rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: var(--radius-sm);
+  margin: 0;
+}
+
+.jd-feedback--error {
+  background: var(--status-danger-bg);
+  color: var(--status-danger-text);
+}
+
+.jd-feedback--success {
+  background: var(--status-success-bg);
+  color: var(--status-success-text);
+}
+
+.jd-app-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.jd-app-meta {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+.jd-app-notes {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  background: var(--bg-base);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  padding: 0.7rem 0.85rem;
+  margin: 0;
+}
+
+/* Loading / Error States */
+.jd-state-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 0.7rem;
+  padding: 3rem 1.5rem;
+  background: var(--bg-surface);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-md);
+}
+
+.jd-state-card h1 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 1.25rem;
+  color: var(--text-primary);
+}
+
+.jd-state-card p {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+@media (max-width: 960px) {
+  .job-details-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .job-details-sidebar {
+    position: static;
+  }
+}
+
+@media (max-width: 600px) {
+  .jd-criteria-grid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,120 +1,537 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { getJobById } from '../../services/job/jobService'
-import type { Job } from '../../types/job'
 import axios from 'axios'
+import {
+  AlertCircle,
+  ArrowLeft,
+  Briefcase,
+  Building2,
+  Calendar,
+  CheckCircle2,
+  Clock,
+  ExternalLink,
+  MapPin,
+  Send,
+  ShieldAlert,
+  ShieldCheck,
+  Trash2,
+  XCircle,
+} from 'lucide-react'
+import { useAuth } from '../../context/useAuth'
+import {
+  createApplication,
+  getApplicationsByUser,
+  withdrawApplication,
+} from '../../services/application/applicationService'
+import { checkEligibility } from '../../services/eligibility/eligibilityService'
+import { getJobById } from '../../services/job/jobService'
+import type { Application } from '../../types/application'
+import type { EligibilityResponse } from '../../types/eligibility'
+import type { Job } from '../../types/job'
+import './JobDetailsPage.css'
+
+const formatLabel = (value: string) =>
+  value
+    .replaceAll('_', ' ')
+    .toLowerCase()
+    .replace(/\b\w/g, (char) => char.toUpperCase())
+
+const formatMoney = (amount: number): string => {
+  if (amount >= 100000) {
+    const lpa = amount / 100000
+    return `₹${Number.isInteger(lpa) ? lpa : lpa.toFixed(1)}L`
+  }
+  return `₹${amount.toLocaleString('en-IN')}`
+}
+
+const formatSalaryRange = (min: number | null, max: number | null): string => {
+  if (min !== null && max !== null) {
+    return `${formatMoney(min)} – ${formatMoney(max)}`
+  }
+  if (min !== null) return `From ${formatMoney(min)}`
+  if (max !== null) return `Up to ${formatMoney(max)}`
+  return 'Not specified'
+}
+
+const formatDate = (value: string | null): string => {
+  if (!value) return 'Not specified'
+  const parsed = new Date(value)
+  if (Number.isNaN(parsed.getTime())) return value
+  return parsed.toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  })
+}
 
 function JobDetailsPage() {
   const { jobId } = useParams<{ jobId: string }>()
+  const { user } = useAuth()
 
   const [job, setJob] = useState<Job | null>(null)
+  const [eligibility, setEligibility] = useState<EligibilityResponse | null>(null)
+  const [application, setApplication] = useState<Application | null>(null)
+
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState('')
 
+  const [resumeUrl, setResumeUrl] = useState('')
+  const [notes, setNotes] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [isWithdrawing, setIsWithdrawing] = useState(false)
+  const [confirmWithdraw, setConfirmWithdraw] = useState(false)
+  const [actionError, setActionError] = useState('')
+  const [actionSuccess, setActionSuccess] = useState('')
+
   useEffect(() => {
-    const fetchJob = async () => {
+    const fetchJobData = async () => {
       if (!jobId || !/^\d+$/.test(jobId)) {
         setError('Invalid job ID.')
         setIsLoading(false)
         return
       }
 
+      const numericJobId = Number(jobId)
+
       try {
         setIsLoading(true)
         setError('')
+        setActionError('')
+        setActionSuccess('')
+        setConfirmWithdraw(false)
 
-        const data = await getJobById(Number(jobId))
-        setJob(data)
-      } catch (error) {
-  if (axios.isAxiosError(error) && error.response?.status === 404) {
-    setError('Job not found.')
-  } else {
-    setError('Unable to load job details. Please try again.')
-  }
-} finally {
+        const [jobData, eligibilityData, userApps] = await Promise.all([
+          getJobById(numericJobId),
+          user?.id
+            ? checkEligibility(user.id, numericJobId).catch(() => null)
+            : Promise.resolve(null),
+          user?.id
+            ? getApplicationsByUser(user.id).catch(() => [] as Application[])
+            : Promise.resolve([] as Application[]),
+        ])
+
+        setJob(jobData)
+        setEligibility(eligibilityData)
+        const existingApp =
+          userApps.find((app) => app.jobId === numericJobId) ?? null
+        setApplication(existingApp)
+      } catch (err) {
+        if (axios.isAxiosError(err) && err.response?.status === 404) {
+          setError('Job not found.')
+        } else {
+          setError('Unable to load job details. Please try again.')
+        }
+      } finally {
         setIsLoading(false)
       }
     }
 
-    void fetchJob()
-  }, [jobId])
+    void fetchJobData()
+  }, [jobId, user?.id])
+
+  const missingSkillSet = useMemo(() => {
+    const set = new Set<string>()
+    for (const skill of eligibility?.missingSkills ?? []) {
+      set.add(skill.toLowerCase())
+    }
+    return set
+  }, [eligibility])
+
+  const handleApply = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (!user?.id || !job) return
+
+    setActionError('')
+    setActionSuccess('')
+    setIsSubmitting(true)
+
+    try {
+      const created = await createApplication(user.id, job.id, {
+        resumeUrl: resumeUrl.trim() || undefined,
+        notes: notes.trim() || undefined,
+      })
+      setApplication(created)
+      setResumeUrl('')
+      setNotes('')
+      setActionSuccess('Application submitted and added to your pipeline.')
+    } catch (err) {
+      if (axios.isAxiosError(err) && err.response?.data?.message) {
+        setActionError(String(err.response.data.message))
+      } else {
+        setActionError('Unable to submit application. You may have already applied.')
+      }
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  const handleWithdraw = async () => {
+    if (!application) return
+
+    setActionError('')
+    setActionSuccess('')
+    setIsWithdrawing(true)
+
+    try {
+      await withdrawApplication(application.id)
+      setApplication(null)
+      setConfirmWithdraw(false)
+      setActionSuccess('Application withdrawn.')
+    } catch {
+      setActionError('Unable to withdraw application right now. Please try again.')
+    } finally {
+      setIsWithdrawing(false)
+    }
+  }
 
   if (isLoading) {
-    return <p>Loading job details...</p>
-  }
-
-  if (error) {
     return (
-      <main>
-        <h1>Job Details</h1>
-        <p role="alert">{error}</p>
-        <Link to="/jobs">Back to jobs</Link>
+      <main className="job-details-page">
+        <Link to="/jobs" className="job-details-back">
+          <ArrowLeft size={16} />
+          Back to jobs
+        </Link>
+        <div className="jd-state-card" aria-busy="true">
+          <p>Loading role details and eligibility check...</p>
+        </div>
       </main>
     )
   }
 
-  if (!job) {
+  if (error || !job) {
     return (
-      <main>
-        <h1>Job not found</h1>
-        <Link to="/jobs">Back to jobs</Link>
+      <main className="job-details-page">
+        <Link to="/jobs" className="job-details-back">
+          <ArrowLeft size={16} />
+          Back to jobs
+        </Link>
+        <div className="jd-state-card" role="alert">
+          <AlertCircle size={28} />
+          <h1>{error || 'Job not found'}</h1>
+          <p>This listing may have been removed or the link is invalid.</p>
+        </div>
       </main>
     )
   }
+
+  const isJobOpen = job.status?.toUpperCase() === 'OPEN'
+
+  const eligibilityRows = eligibility
+    ? [
+        { label: 'CGPA Requirement', passed: eligibility.cgpaEligible },
+        { label: 'Degree Match', passed: eligibility.degreeEligible },
+        { label: 'Branch Match', passed: eligibility.branchEligible },
+        { label: 'Graduation Year', passed: eligibility.graduationYearEligible },
+        { label: 'Required Skills', passed: eligibility.skillsEligible },
+      ]
+    : []
 
   return (
-    <main>
-      <Link to="/jobs">← Back to jobs</Link>
+    <main className="job-details-page">
+      <Link to="/jobs" className="job-details-back">
+        <ArrowLeft size={16} />
+        Back to jobs
+      </Link>
 
-      <h1>{job.title}</h1>
-      <h2>{job.companyName}</h2>
+      <div className="job-details-grid">
+        {/* Left Column — Editorial Overview */}
+        <div className="job-details-main">
+          <section className="jd-card jd-hero">
+            <div className="jd-hero__top">
+              <div>
+                <h1 className="jd-hero__title">{job.title}</h1>
+                <div className="jd-hero__company">
+                  <Building2 size={17} />
+                  <span>{job.companyName}</span>
+                </div>
+              </div>
+              <span
+                className={`jd-status-pill ${isJobOpen ? '' : 'jd-status-pill--closed'}`}
+              >
+                {formatLabel(job.status || 'OPEN')}
+              </span>
+            </div>
 
-      <p>{job.location}</p>
-      <p>{job.employmentType.replaceAll('_', ' ')}</p>
-      <p>{job.workMode.replaceAll('_', ' ')}</p>
+            <div className="jd-meta-row">
+              <span className="jd-meta-item">
+                <MapPin size={15} />
+                {job.location}
+              </span>
+              <span className="jd-meta-item">
+                <Briefcase size={15} />
+                {formatLabel(job.employmentType)}
+              </span>
+              <span className="jd-meta-item">
+                <Clock size={15} />
+                {formatLabel(job.workMode)}
+              </span>
+              <span className="jd-meta-item">
+                <strong>
+                  {formatSalaryRange(job.minimumSalary, job.maximumSalary)}
+                </strong>
+              </span>
+              {job.applicationDeadline && (
+                <span className="jd-meta-item">
+                  <Calendar size={15} />
+                  Apply by {formatDate(job.applicationDeadline)}
+                </span>
+              )}
+            </div>
+          </section>
 
-      <h2>Salary</h2>
-      <p>
-        {job.minimumSalary ?? 'Not specified'} –{' '}
-        {job.maximumSalary ?? 'Not specified'}
-      </p>
+          <section className="jd-card">
+            <h2 className="jd-section-title">Role Description</h2>
+            <p className="jd-description">
+              {job.description || 'No description provided for this role yet.'}
+            </p>
+          </section>
 
-      <h2>Job Description</h2>
-      <p>{job.description || 'No description provided.'}</p>
+          <section className="jd-card">
+            <h2 className="jd-section-title">Academic & Eligibility Criteria</h2>
+            <div className="jd-criteria-grid">
+              <div className="jd-criterion">
+                <span className="jd-criterion__label">Minimum CGPA</span>
+                <span className="jd-criterion__value">
+                  {job.minimumCgpa ?? 'Not specified'}
+                </span>
+              </div>
+              <div className="jd-criterion">
+                <span className="jd-criterion__label">Required Degree</span>
+                <span className="jd-criterion__value">
+                  {job.requiredDegree ?? 'Any degree'}
+                </span>
+              </div>
+              <div className="jd-criterion">
+                <span className="jd-criterion__label">Graduation Year</span>
+                <span className="jd-criterion__value">
+                  {job.eligibleGraduationYear ?? 'Any batch'}
+                </span>
+              </div>
+              <div className="jd-criterion">
+                <span className="jd-criterion__label">Eligible Branches</span>
+                <span className="jd-criterion__value">
+                  {job.eligibleBranches?.length
+                    ? job.eligibleBranches.join(', ')
+                    : 'All branches'}
+                </span>
+              </div>
+            </div>
+          </section>
 
-      <h2>Eligibility</h2>
-      <p>
-        Minimum CGPA: {job.minimumCgpa ?? 'Not specified'}
-      </p>
-      <p>
-        Required Degree: {job.requiredDegree ?? 'Not specified'}
-      </p>
-      <p>
-        Eligible Graduation Year:{' '}
-        {job.eligibleGraduationYear ?? 'Not specified'}
-      </p>
-      <p>
-        Eligible Branches:{' '}
-        {job.eligibleBranches?.length
-          ? job.eligibleBranches.join(', ')
-          : 'Not specified'}
-      </p>
+          <section className="jd-card">
+            <h2 className="jd-section-title">Required Skills</h2>
+            {job.requiredSkills?.length ? (
+              <div className="jd-skills-wrap">
+                {job.requiredSkills.map((skill) => {
+                  const isMissing = eligibility
+                    ? missingSkillSet.has(skill.toLowerCase())
+                    : false
+                  const chipClass = eligibility
+                    ? isMissing
+                      ? 'jd-skill-chip jd-skill-chip--missing'
+                      : 'jd-skill-chip jd-skill-chip--matched'
+                    : 'jd-skill-chip'
 
-      <h2>Required Skills</h2>
-      {job.requiredSkills?.length ? (
-        <ul>
-          {job.requiredSkills.map((skill) => (
-            <li key={skill}>{skill}</li>
-          ))}
-        </ul>
-      ) : (
-        <p>No specific skills listed.</p>
-      )}
+                  return (
+                    <span className={chipClass} key={skill}>
+                      {eligibility &&
+                        (isMissing ? (
+                          <XCircle size={13} />
+                        ) : (
+                          <CheckCircle2 size={13} />
+                        ))}
+                      {skill}
+                    </span>
+                  )
+                })}
+              </div>
+            ) : (
+              <p className="jd-description">No specific skills listed.</p>
+            )}
+          </section>
+        </div>
 
-      <h2>Application Deadline</h2>
-      <p>{job.applicationDeadline ?? 'Not specified'}</p>
+        {/* Right Column — Sticky Eligibility & Application Panel */}
+        <aside className="job-details-sidebar">
+          {eligibility && (
+            <section className="jd-card" aria-label="Deterministic eligibility check">
+              <h2 className="jd-section-title">Eligibility Check</h2>
 
-      <p>Status: {job.status}</p>
+              <div
+                className={`jd-elig-banner ${
+                  eligibility.eligible
+                    ? 'jd-elig-banner--pass'
+                    : 'jd-elig-banner--fail'
+                }`}
+              >
+                {eligibility.eligible ? (
+                  <>
+                    <ShieldCheck size={20} />
+                    <span>You meet all criteria</span>
+                  </>
+                ) : (
+                  <>
+                    <ShieldAlert size={20} />
+                    <span>Some criteria not met</span>
+                  </>
+                )}
+              </div>
+
+              <ul className="jd-elig-list">
+                {eligibilityRows.map((row) => (
+                  <li className="jd-elig-row" key={row.label}>
+                    <span>{row.label}</span>
+                    <span
+                      className={`jd-elig-tag ${
+                        row.passed ? 'jd-elig-tag--pass' : 'jd-elig-tag--fail'
+                      }`}
+                    >
+                      {row.passed ? (
+                        <>
+                          <CheckCircle2 size={14} />
+                          Pass
+                        </>
+                      ) : (
+                        <>
+                          <XCircle size={14} />
+                          Gap
+                        </>
+                      )}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+
+              {eligibility.reasons?.length > 0 && (
+                <div className="jd-elig-reasons">
+                  <strong>Notes:</strong>
+                  <ul>
+                    {eligibility.reasons.map((reason) => (
+                      <li key={reason}>{reason}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </section>
+          )}
+
+          <section className="jd-card" aria-label="Application status">
+            <h2 className="jd-section-title">Application</h2>
+
+            {actionError && (
+              <p className="jd-feedback jd-feedback--error" role="alert">
+                {actionError}
+              </p>
+            )}
+            {actionSuccess && (
+              <p className="jd-feedback jd-feedback--success" role="status">
+                {actionSuccess}
+              </p>
+            )}
+
+            {application ? (
+              <div className="jd-app-summary">
+                <div>
+                  <span className="jd-status-pill">
+                    <CheckCircle2 size={13} />
+                    {formatLabel(application.status)}
+                  </span>
+                </div>
+
+                <p className="jd-app-meta">
+                  Applied on {formatDate(application.appliedAt)}
+                </p>
+
+                {application.resumeUrl && (
+                  <a
+                    href={application.resumeUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="job-details-back"
+                  >
+                    View submitted resume
+                    <ExternalLink size={14} />
+                  </a>
+                )}
+
+                {application.notes && (
+                  <p className="jd-app-notes">{application.notes}</p>
+                )}
+
+                {!confirmWithdraw ? (
+                  <button
+                    type="button"
+                    className="jd-btn jd-btn--danger-outline"
+                    onClick={() => setConfirmWithdraw(true)}
+                  >
+                    <Trash2 size={15} />
+                    Withdraw Application
+                  </button>
+                ) : (
+                  <div className="jd-confirm-row">
+                    <button
+                      type="button"
+                      className="jd-btn jd-btn--ghost"
+                      onClick={() => setConfirmWithdraw(false)}
+                      disabled={isWithdrawing}
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      className="jd-btn jd-btn--danger-outline"
+                      onClick={() => void handleWithdraw()}
+                      disabled={isWithdrawing}
+                    >
+                      {isWithdrawing ? 'Withdrawing...' : 'Confirm'}
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <form className="jd-apply-form" onSubmit={handleApply}>
+                <div className="jd-form-field">
+                  <label htmlFor="resume-url">Resume Link (optional)</label>
+                  <input
+                    id="resume-url"
+                    className="jd-input"
+                    type="url"
+                    placeholder="https://drive.google.com/..."
+                    value={resumeUrl}
+                    onChange={(event) => setResumeUrl(event.target.value)}
+                    disabled={!isJobOpen || isSubmitting}
+                  />
+                </div>
+
+                <div className="jd-form-field">
+                  <label htmlFor="apply-notes">Notes / Cover Note (optional)</label>
+                  <textarea
+                    id="apply-notes"
+                    className="jd-textarea"
+                    placeholder="Referral info, prep notes, or tailored pitch..."
+                    value={notes}
+                    onChange={(event) => setNotes(event.target.value)}
+                    disabled={!isJobOpen || isSubmitting}
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  className="jd-btn jd-btn--primary"
+                  disabled={!isJobOpen || isSubmitting}
+                >
+                  <Send size={15} />
+                  {!isJobOpen
+                    ? 'Applications Closed'
+                    : isSubmitting
+                      ? 'Submitting...'
+                      : 'Track / Apply Now'}
+                </button>
+              </form>
+            )}
+          </section>
+        </aside>
+      </div>
     </main>
   )
 }
