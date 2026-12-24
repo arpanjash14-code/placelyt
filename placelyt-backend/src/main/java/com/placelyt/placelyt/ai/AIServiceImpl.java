@@ -13,6 +13,8 @@ import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 public class AIServiceImpl implements AIService {
@@ -20,12 +22,55 @@ public class AIServiceImpl implements AIService {
     private static final Logger logger =
             LoggerFactory.getLogger(AIServiceImpl.class);
 
+    private static final long CACHE_TTL_MS = 15 * 60 * 1000L;
+
+    private record CacheEntry<T>(T value, long expiresAt) {
+        boolean isExpired() {
+            return System.currentTimeMillis() > expiresAt;
+        }
+    }
+
     private final AIProvider aiProvider;
     private final ObjectMapper objectMapper;
+    private final Map<String, CacheEntry<?>> responseCache = new ConcurrentHashMap<>();
 
     public AIServiceImpl(AIProvider aiProvider) {
         this.aiProvider = aiProvider;
         this.objectMapper = new ObjectMapper();
+    }
+
+    @SuppressWarnings("unchecked")
+    private <T> T getCached(String key) {
+        CacheEntry<?> entry = responseCache.get(key);
+        if (entry == null) {
+            return null;
+        }
+        if (entry.isExpired()) {
+            responseCache.remove(key, entry);
+            return null;
+        }
+        return (T) entry.value();
+    }
+
+    private <T> void putCached(String key, T value) {
+        if (responseCache.size() > 200) {
+            responseCache.entrySet().removeIf(e -> e.getValue().isExpired());
+        }
+        responseCache.put(key, new CacheEntry<>(value, System.currentTimeMillis() + CACHE_TTL_MS));
+    }
+
+    private String stripJsonCodeFences(String raw) {
+        String trimmed = raw.trim();
+        if (trimmed.startsWith("```")) {
+            int firstNewline = trimmed.indexOf('\n');
+            if (firstNewline > 0) {
+                trimmed = trimmed.substring(firstNewline + 1);
+            }
+            if (trimmed.endsWith("```")) {
+                trimmed = trimmed.substring(0, trimmed.length() - 3);
+            }
+        }
+        return trimmed.trim();
     }
 
     @Override
@@ -112,7 +157,8 @@ public class AIServiceImpl implements AIService {
                 - Do not invent additional skill gaps.
                 - nextSteps must address the provided skill gaps whenever
                   skill gaps exist.
-                - nextSteps should be actionable rather than generic.
+                - nextSteps MUST be a sequenced 4-phase learning roadmap (e.g., "Phase 1 (Weeks 1-2): ...", "Phase 2 (Weeks 3-4): ...", "Phase 3 (Weeks 5-6): ...", "Phase 4 (Weeks 7-8): ...") that orders skills from fundamentals to applied projects and interview prep—never just repeat skill names as generic bullets.
+                - Keep summary, whyRelevant, and each roadmap phase concise (1-2 sharp sentences each).
                 - Do not claim that the student already possesses a
                   missing skill.
                 - Do not change the readiness score.
@@ -162,6 +208,12 @@ public class AIServiceImpl implements AIService {
                 missingSkills
         );
 
+        String cacheKey = "ai|" + careerPathName + "|" + String.format("%.1f", readinessScore) + "|" + matchedSkills + "|" + missingSkills;
+        CareerAIResponse cached = getCached(cacheKey);
+        if (cached != null) {
+            return cached;
+        }
+
         long startTime =
                 System.currentTimeMillis();
 
@@ -192,6 +244,7 @@ public class AIServiceImpl implements AIService {
                     duration
             );
 
+            putCached(cacheKey, response);
             return response;
 
         } catch (Exception exception) {
@@ -347,6 +400,17 @@ public class AIServiceImpl implements AIService {
                 alternativesData
         );
 
+        StringBuilder altKey = new StringBuilder("alt|").append(targetCareerPathName);
+        for (CareerPathAlternativeResponse alt : alternatives) {
+            altKey.append("|").append(alt.getCareerPathName())
+                  .append(":").append(String.format("%.1f", alt.getReadinessScore()))
+                  .append(":").append(alt.getMatchedSkills());
+        }
+        List<CareerPathAlternativeResponse> cachedAlts = getCached(altKey.toString());
+        if (cachedAlts != null) {
+            return cachedAlts;
+        }
+
         long startTime =
                 System.currentTimeMillis();
 
@@ -401,6 +465,7 @@ public class AIServiceImpl implements AIService {
                     duration
             );
 
+            putCached(altKey.toString(), enriched);
             return enriched;
 
         } catch (Exception exception) {
@@ -568,7 +633,7 @@ public class AIServiceImpl implements AIService {
                     );
 
             JsonNode root =
-                    objectMapper.readTree(aiResponse);
+                    objectMapper.readTree(stripJsonCodeFences(aiResponse));
 
             if (root == null ||
                     !root.isObject()) {
@@ -776,6 +841,7 @@ public class AIServiceImpl implements AIService {
 
                 Rules:
 
+                - Keep each array concise (2 to 3 items max) and each reason/guidance item to 1 short sentence.
                 - learningAreas must contain 1 to 10 items.
                 - projectAreas must contain 1 to 10 items.
                 - roleTypes must contain 1 to 10 items.
@@ -826,6 +892,12 @@ public class AIServiceImpl implements AIService {
                         : String.join(", ", missingSkills)
         );
 
+        String cacheKey = "guidance|" + currentCareerPath + "|" + targetCareerPath + "|" + matchedSkills + "|" + missingSkills;
+        CareerGuidanceResponse cachedGuidance = getCached(cacheKey);
+        if (cachedGuidance != null) {
+            return cachedGuidance;
+        }
+
         long startTime =
                 System.currentTimeMillis();
 
@@ -860,6 +932,7 @@ public class AIServiceImpl implements AIService {
                     duration
             );
 
+            putCached(cacheKey, response);
             return response;
 
         } catch (Exception exception) {
@@ -896,7 +969,7 @@ public class AIServiceImpl implements AIService {
         try {
 
             JsonNode root =
-                    objectMapper.readTree(aiResponse);
+                    objectMapper.readTree(stripJsonCodeFences(aiResponse));
 
             if (root == null || !root.isObject()) {
 
@@ -978,7 +1051,7 @@ public class AIServiceImpl implements AIService {
         try {
 
             JsonNode root =
-                    objectMapper.readTree(aiResponse);
+                    objectMapper.readTree(stripJsonCodeFences(aiResponse));
 
             if (root == null || !root.isObject()) {
 
@@ -1092,7 +1165,7 @@ public class AIServiceImpl implements AIService {
         try {
 
             JsonNode root =
-                    objectMapper.readTree(aiResponse);
+                    objectMapper.readTree(stripJsonCodeFences(aiResponse));
 
             if (root == null ||
                     !root.isObject()) {
@@ -1503,21 +1576,58 @@ public class AIServiceImpl implements AIService {
                 new ArrayList<>();
 
         if (!skillGaps.isEmpty()) {
+            int split = Math.max(1, (skillGaps.size() + 1) / 2);
+            List<String> phase1Skills = skillGaps.subList(0, split);
+            List<String> phase2Skills = skillGaps.subList(split, skillGaps.size());
 
-            for (String skillGap : skillGaps) {
+            nextSteps.add(
+                    "Phase 1 (Weeks 1–2 — Foundations): Start with " +
+                            String.join(" and ", phase1Skills) +
+                            " through guided exercises and small hands-on drills to build core fluency."
+            );
 
+            if (!phase2Skills.isEmpty()) {
                 nextSteps.add(
-                        "Build practical knowledge in " +
-                                skillGap +
-                                "."
+                        "Phase 2 (Weeks 3–4 — Core Stack): Progress into " +
+                                String.join(", ", phase2Skills) +
+                                " and connect them with your Phase 1 fundamentals in focused mini-modules."
+                );
+            } else {
+                nextSteps.add(
+                        "Phase 2 (Weeks 3–4 — Deepening): Apply " +
+                                String.join(", ", phase1Skills) +
+                                " to real-world patterns, debugging, and common interview scenarios."
                 );
             }
 
-        } else {
+            nextSteps.add(
+                    "Phase 3 (Weeks 5–6 — Portfolio Project): Build and deploy one end-to-end " +
+                            careerPathName +
+                            " project combining " +
+                            String.join(", ", skillGaps) +
+                            " with clean documentation and tests."
+            );
 
             nextSteps.add(
-                    "Continue strengthening your existing skills " +
-                            "through practical projects."
+                    "Phase 4 (Weeks 7–8 — Placement Readiness): Update your Placelyt skills and resume with your project outcomes, practice role-specific questions, and apply to entry-level " +
+                            careerPathName +
+                            " roles."
+            );
+        } else {
+            nextSteps.add(
+                    "Phase 1 (Weeks 1–2 — Depth & Architecture): Deepen your mastery of " +
+                            (matchedSkills == null || matchedSkills.isBlank() ? "your core stack" : matchedSkills) +
+                            " by focusing on performance, edge cases, and system design."
+            );
+            nextSteps.add(
+                    "Phase 2 (Weeks 3–4 — Flagship Project): Ship a production-grade " +
+                            careerPathName +
+                            " portfolio project with automated tests, deployment, and measurable metrics."
+            );
+            nextSteps.add(
+                    "Phase 3 (Weeks 5–6 — Interview & Applications): Practice technical and project deep-dive interviews and target open " +
+                            careerPathName +
+                            " roles matching your profile."
             );
         }
 

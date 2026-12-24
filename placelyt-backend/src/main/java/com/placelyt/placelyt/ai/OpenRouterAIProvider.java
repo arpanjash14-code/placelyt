@@ -5,13 +5,13 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
-import org.springframework.web.client.RestTemplate;
-import org.springframework.http.client.SimpleClientHttpRequestFactory;
 
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -24,7 +24,7 @@ public class OpenRouterAIProvider implements AIProvider {
             LoggerFactory.getLogger(OpenRouterAIProvider.class);
 
     private final AIProperties aiProperties;
-    private final RestTemplate restTemplate;
+    private final HttpClient httpClient;
     private final ObjectMapper objectMapper;
 
     public OpenRouterAIProvider(
@@ -32,20 +32,11 @@ public class OpenRouterAIProvider implements AIProvider {
 
         this.aiProperties = aiProperties;
         this.objectMapper = new ObjectMapper();
-
-        SimpleClientHttpRequestFactory requestFactory =
-                new SimpleClientHttpRequestFactory();
-
-        requestFactory.setConnectTimeout(
-                aiProperties.getConnectTimeout()
-        );
-
-        requestFactory.setReadTimeout(
-                aiProperties.getReadTimeout()
-        );
-
-        this.restTemplate =
-                new RestTemplate(requestFactory);
+        this.httpClient = HttpClient.newBuilder()
+                .connectTimeout(Duration.ofMillis(
+                        Math.max(1000, aiProperties.getConnectTimeout())
+                ))
+                .build();
     }
 
     @Override
@@ -87,16 +78,6 @@ public class OpenRouterAIProvider implements AIProvider {
                 aiProperties.getBaseUrl()
                         + "/chat/completions";
 
-        HttpHeaders headers = new HttpHeaders();
-
-        headers.setContentType(
-                MediaType.APPLICATION_JSON
-        );
-
-        headers.setBearerAuth(
-                aiProperties.getApiKey()
-        );
-
         Map<String, Object> systemMessage =
                 new HashMap<>();
 
@@ -125,29 +106,78 @@ public class OpenRouterAIProvider implements AIProvider {
                 )
         );
 
-        HttpEntity<Map<String, Object>> request =
-                new HttpEntity<>(
-                        requestBody,
-                        headers
+        requestBody.put("temperature", 0.3);
+        requestBody.put("max_tokens", 1200);
+
+        long totalTimeoutMs = Math.max(2000, aiProperties.getReadTimeout());
+        String response;
+        java.util.concurrent.CompletableFuture<HttpResponse<String>> future = null;
+        try {
+            String jsonBody = objectMapper.writeValueAsString(requestBody);
+
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(url))
+                    .timeout(Duration.ofMillis(totalTimeoutMs))
+                    .header("Content-Type", "application/json")
+                    .header("Authorization", "Bearer " + aiProperties.getApiKey())
+                    .POST(HttpRequest.BodyPublishers.ofString(jsonBody))
+                    .build();
+
+            logger.info(
+                    "Sending AI request to provider='{}', model='{}' (hard timeout={} ms)",
+                    aiProperties.getProvider(),
+                    aiProperties.getModel(),
+                    totalTimeoutMs
+            );
+
+            future = httpClient.sendAsync(
+                    request,
+                    HttpResponse.BodyHandlers.ofString()
+            );
+
+            HttpResponse<String> httpResponse = future.get(
+                    totalTimeoutMs,
+                    java.util.concurrent.TimeUnit.MILLISECONDS
+            );
+
+            logger.info(
+                    "AI provider='{}' returned HTTP status={}",
+                    aiProperties.getProvider(),
+                    httpResponse.statusCode()
+            );
+
+            if (httpResponse.statusCode() < 200 || httpResponse.statusCode() >= 300) {
+                throw new IllegalStateException(
+                        "AI provider returned HTTP " + httpResponse.statusCode()
                 );
+            }
 
-        logger.info(
-                "Sending AI request to provider='{}', model='{}'",
-                aiProperties.getProvider(),
-                aiProperties.getModel()
-        );
-
-        String response =
-                restTemplate.postForObject(
-                        url,
-                        request,
-                        String.class
-                );
-
-        logger.info(
-                "AI provider='{}' returned an HTTP response",
-                aiProperties.getProvider()
-        );
+            response = httpResponse.body();
+        } catch (java.util.concurrent.TimeoutException exception) {
+            if (future != null) {
+                future.cancel(true);
+            }
+            throw new IllegalStateException(
+                    "AI provider exceeded total timeout of " + totalTimeoutMs + " ms",
+                    exception
+            );
+        } catch (InterruptedException exception) {
+            if (future != null) {
+                future.cancel(true);
+            }
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(
+                    "AI provider request was interrupted",
+                    exception
+            );
+        } catch (IllegalStateException exception) {
+            throw exception;
+        } catch (Exception exception) {
+            throw new IllegalStateException(
+                    "AI provider request failed: " + exception.getMessage(),
+                    exception
+            );
+        }
 
         if (response == null ||
                 response.isBlank()) {

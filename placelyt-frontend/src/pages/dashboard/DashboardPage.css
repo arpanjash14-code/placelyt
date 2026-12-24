@@ -209,6 +209,10 @@
   min-height: 240px;
 }
 
+.chart-container .recharts-wrapper *:focus {
+  outline: none;
+}
+
 .chart-empty {
   flex: 1;
   min-height: 240px;

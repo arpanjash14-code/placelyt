@@ -340,11 +340,21 @@ function DashboardPage() {
                     tickLine={false}
                   />
                   <Tooltip
+                    cursor={false}
+                    formatter={(value) => [value, 'Count']}
                     contentStyle={{
                       backgroundColor: 'var(--bg-surface)',
                       border: '1px solid var(--border-color)',
                       borderRadius: '10px',
                       color: 'var(--text-primary)',
+                    }}
+                    labelStyle={{
+                      color: 'var(--text-primary)',
+                      fontWeight: 600,
+                      marginBottom: '2px',
+                    }}
+                    itemStyle={{
+                      color: 'var(--status-info-text)',
                     }}
                   />
                   <Bar dataKey="count" radius={[6, 6, 0, 0]} maxBarSize={42}>
@@ -416,12 +426,18 @@ function DashboardPage() {
                     tickLine={false}
                   />
                   <Tooltip
+                    cursor={false}
                     formatter={(value) => [`${value}%`, 'Score']}
                     contentStyle={{
                       backgroundColor: 'var(--bg-surface)',
                       border: '1px solid var(--border-color)',
                       borderRadius: '10px',
                       color: 'var(--text-primary)',
+                    }}
+                    labelStyle={{
+                      color: 'var(--text-primary)',
+                      fontWeight: 600,
+                      marginBottom: '2px',
                     }}
                   />
                   <Bar

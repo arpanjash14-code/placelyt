@@ -82,6 +82,7 @@ function CareerDetailsPage() {
         const found =
           paths.find((item) => item.careerPathId === parsedCareerId) ?? null
         setCareer(found)
+        setLoading(false)
 
         if (!found) {
           setError('Career path not found.')

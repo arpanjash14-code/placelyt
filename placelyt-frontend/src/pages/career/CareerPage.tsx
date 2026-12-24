@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 
-import { getCurrentUser } from '../../services/user/userService'
+import { useAuth } from '../../context/useAuth'
 import {
   getCareerPaths,
   getCareerPathAlternatives,
@@ -17,6 +17,9 @@ import type {
 import './CareerPage.css'
 
 const CareerPage = () => {
+  const { user } = useAuth()
+  const userId = user?.id ?? null
+
   const [careerPaths, setCareerPaths] = useState<CareerPath[]>([])
   const [alternatives, setAlternatives] = useState<
     Record<number, CareerPathAlternative[]>
@@ -42,40 +45,55 @@ const CareerPage = () => {
     Record<number, string>
   >({})
 
-  const [userId, setUserId] = useState<number | null>(null)
   const [selectedCareerId, setSelectedCareerId] = useState<number | null>(
     null,
   )
+  const [selectedAlternativesCareerId, setSelectedAlternativesCareerId] =
+    useState<number | null>(null)
 
   useEffect(() => {
+    if (userId === null) return
+
+    let isMounted = true
+
     const loadCareerPaths = async () => {
       try {
         setLoading(true)
         setError('')
 
-        const user = await getCurrentUser()
-        setUserId(user.id)
-
-        const data = await getCareerPaths(user.id)
-        setCareerPaths(data)
+        const data = await getCareerPaths(userId)
+        if (isMounted) {
+          setCareerPaths(data)
+        }
       } catch (err) {
         console.error('Failed to load career paths:', err)
-        setError('Unable to load career paths. Please try again.')
+        if (isMounted) {
+          setError('Unable to load career paths. Please try again.')
+        }
       } finally {
-        setLoading(false)
+        if (isMounted) {
+          setLoading(false)
+        }
       }
     }
 
-    loadCareerPaths()
-  }, [])
+    void loadCareerPaths()
 
-  // Close the guidance modal when Escape is pressed.
+    return () => {
+      isMounted = false
+    }
+  }, [userId])
+
+  // Close open modals when Escape is pressed.
   useEffect(() => {
-    if (selectedCareerId === null) return
+    if (selectedCareerId === null && selectedAlternativesCareerId === null) {
+      return
+    }
 
     const handleEscape = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setSelectedCareerId(null)
+        setSelectedAlternativesCareerId(null)
       }
     }
 
@@ -84,19 +102,23 @@ const CareerPage = () => {
     return () => {
       window.removeEventListener('keydown', handleEscape)
     }
-  }, [selectedCareerId])
+  }, [selectedCareerId, selectedAlternativesCareerId])
 
-  const handleViewAlternatives = async (careerPathId: number) => {
-    if (userId === null) return
-
-    if (alternatives[careerPathId]) {
-      setAlternatives((previous) => {
-        const updated = { ...previous }
-        delete updated[careerPathId]
-        return updated
-      })
+  const handleViewAlternatives = async (
+    careerPathId: number,
+    forceRetry = false,
+  ) => {
+    if (!forceRetry && selectedAlternativesCareerId === careerPathId) {
+      setSelectedAlternativesCareerId(null)
       return
     }
+
+    setSelectedCareerId(null)
+    setSelectedAlternativesCareerId(careerPathId)
+
+    if (!forceRetry && alternatives[careerPathId]) return
+
+    if (userId === null) return
 
     try {
       setLoadingAlternatives((previous) => ({
@@ -130,18 +152,22 @@ const CareerPage = () => {
     }
   }
 
-  const handleViewGuidance = async (careerPathId: number) => {
+  const handleViewGuidance = async (
+    careerPathId: number,
+    forceRetry = false,
+  ) => {
     // Clicking the same career's button closes its modal.
-    if (selectedCareerId === careerPathId) {
+    if (!forceRetry && selectedCareerId === careerPathId) {
       setSelectedCareerId(null)
       return
     }
 
     // Open the modal immediately.
+    setSelectedAlternativesCareerId(null)
     setSelectedCareerId(careerPathId)
 
     // Use cached guidance if it has already been loaded.
-    if (guidance[careerPathId]) return
+    if (!forceRetry && guidance[careerPathId]) return
 
     if (userId === null) return
 
@@ -184,6 +210,15 @@ const CareerPage = () => {
 
   const selectedGuidance =
     selectedCareerId !== null ? guidance[selectedCareerId] : undefined
+
+  const selectedAlternativesCareer = careerPaths.find(
+    (career) => career.careerPathId === selectedAlternativesCareerId,
+  )
+
+  const selectedAlternatives =
+    selectedAlternativesCareerId !== null
+      ? alternatives[selectedAlternativesCareerId]
+      : undefined
 
   const hasGuidance = (data: CareerGuidance) =>
     (data.learningAreas?.length ?? 0) > 0 ||
@@ -302,76 +337,10 @@ const CareerPage = () => {
               >
                 {loadingAlternatives[career.careerPathId]
                   ? 'Loading alternatives...'
-                  : alternatives[career.careerPathId]
-                    ? 'Hide Alternatives'
+                  : selectedAlternativesCareerId === career.careerPathId
+                    ? 'Close Alternatives'
                     : 'View Alternatives'}
               </button>
-
-              {alternativeErrors[career.careerPathId] && (
-                <p className="career-message error-message">
-                  {alternativeErrors[career.careerPathId]}
-                </p>
-              )}
-
-              {alternatives[career.careerPathId] && (
-                <div className="alternatives-section">
-                  <h3>Alternative Career Paths</h3>
-
-                  {alternatives[career.careerPathId].length > 0 ? (
-                    alternatives[career.careerPathId].map(
-                      (alternative, index) => (
-                        <div
-                          className="alternative-card"
-                          key={`${alternative.careerPathName}-${index}`}
-                        >
-                          <h4>{alternative.careerPathName}</h4>
-
-                          <div className="alternative-readiness">
-                            Readiness:{' '}
-                            {Math.round(alternative.readinessScore)}%
-                          </div>
-
-                          <p>{alternative.whyAlternative}</p>
-
-                          {alternative.matchedSkills.length > 0 && (
-                            <div className="skill-section">
-                              <h4>Matched Skills</h4>
-                              <div className="skill-list">
-                                {alternative.matchedSkills.map((skill) => (
-                                  <span
-                                    className="skill-badge"
-                                    key={skill}
-                                  >
-                                    {skill}
-                                  </span>
-                                ))}
-                              </div>
-                            </div>
-                          )}
-
-                          {alternative.missingSkills.length > 0 && (
-                            <div className="skill-section">
-                              <h4>Skills to Develop</h4>
-                              <div className="skill-list">
-                                {alternative.missingSkills.map((skill) => (
-                                  <span
-                                    className="skill-badge missing-skill"
-                                    key={skill}
-                                  >
-                                    {skill}
-                                  </span>
-                                ))}
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                      ),
-                    )
-                  ) : (
-                    <p>No alternatives found for this career path.</p>
-                  )}
-                </div>
-              )}
 
               <button
                 className="alternatives-button guidance-button"
@@ -439,7 +408,17 @@ const CareerPage = () => {
                 </div>
               ) : guidanceErrors[selectedCareer.careerPathId] ? (
                 <div className="guidance-modal-message error-message">
-                  {guidanceErrors[selectedCareer.careerPathId]}
+                  <p>{guidanceErrors[selectedCareer.careerPathId]}</p>
+                  <button
+                    type="button"
+                    className="guidance-modal-done"
+                    style={{ marginTop: '0.75rem' }}
+                    onClick={() => {
+                      void handleViewGuidance(selectedCareer.careerPathId, true)
+                    }}
+                  >
+                    Retry
+                  </button>
                 </div>
               ) : selectedGuidance ? (
                 hasGuidance(selectedGuidance) ? (
@@ -565,6 +544,132 @@ const CareerPage = () => {
               <button
                 className="guidance-modal-done"
                 onClick={() => setSelectedCareerId(null)}
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Alternative Career Paths Floating Modal */}
+      {selectedAlternativesCareer && (
+        <div
+          className="guidance-modal-overlay"
+          onClick={() => setSelectedAlternativesCareerId(null)}
+        >
+          <div
+            className="guidance-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="alternatives-modal-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="guidance-modal-header">
+              <div>
+                <span className="guidance-modal-eyebrow">
+                  CAREER INTELLIGENCE
+                </span>
+                <h2 id="alternatives-modal-title">
+                  {selectedAlternativesCareer.careerPathName}
+                </h2>
+                <p>Alternative career paths aligned with your skills</p>
+              </div>
+
+              <button
+                className="guidance-modal-close"
+                onClick={() => setSelectedAlternativesCareerId(null)}
+                aria-label="Close alternative career paths"
+              >
+                &times;
+              </button>
+            </div>
+
+            <div className="guidance-modal-content">
+              {loadingAlternatives[
+                selectedAlternativesCareer.careerPathId
+              ] ? (
+                <div className="guidance-modal-message">
+                  Loading alternative career paths...
+                </div>
+              ) : alternativeErrors[
+                  selectedAlternativesCareer.careerPathId
+                ] ? (
+                <div className="guidance-modal-message error-message">
+                  <p>
+                    {alternativeErrors[selectedAlternativesCareer.careerPathId]}
+                  </p>
+                  <button
+                    type="button"
+                    className="guidance-modal-done"
+                    style={{ marginTop: '0.75rem' }}
+                    onClick={() => {
+                      void handleViewAlternatives(
+                        selectedAlternativesCareer.careerPathId,
+                        true,
+                      )
+                    }}
+                  >
+                    Retry
+                  </button>
+                </div>
+              ) : selectedAlternatives && selectedAlternatives.length > 0 ? (
+                <div className="guidance-group">
+                  {selectedAlternatives.map((alternative, index) => (
+                    <div
+                      className="alternative-card"
+                      key={`${alternative.careerPathName}-${index}`}
+                    >
+                      <h4>{alternative.careerPathName}</h4>
+
+                      <div className="alternative-readiness">
+                        Readiness: {Math.round(alternative.readinessScore)}%
+                      </div>
+
+                      <p>{alternative.whyAlternative}</p>
+
+                      {alternative.matchedSkills.length > 0 && (
+                        <div className="skill-section">
+                          <h4>Matched Skills</h4>
+                          <div className="skill-list">
+                            {alternative.matchedSkills.map((skill) => (
+                              <span className="skill-badge" key={skill}>
+                                {skill}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {alternative.missingSkills.length > 0 && (
+                        <div className="skill-section">
+                          <h4>Skills to Develop</h4>
+                          <div className="skill-list">
+                            {alternative.missingSkills.map((skill) => (
+                              <span
+                                className="skill-badge missing-skill"
+                                key={skill}
+                              >
+                                {skill}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="guidance-modal-message">
+                  No alternatives found for this career path.
+                </div>
+              )}
+            </div>
+
+            <div className="guidance-modal-footer">
+              <button
+                className="guidance-modal-done"
+                onClick={() => setSelectedAlternativesCareerId(null)}
               >
                 Done
               </button>
