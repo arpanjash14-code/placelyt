@@ -1,9 +1,12 @@
 import apiClient from '../api/apiClient'
 import type {
+  ForgotPasswordRequest,
   LoginRequest,
   LoginResponse,
+  MessageResponse,
   RegisterRequest,
   RegisterResponse,
+  ResetPasswordRequest,
 } from '../../types/auth'
 
 export const login = async (
@@ -32,6 +35,29 @@ export const register = async (
 
   return response.data
 }
+
+export const forgotPassword = async (
+  payload: ForgotPasswordRequest,
+): Promise<MessageResponse> => {
+  const response = await apiClient.post<MessageResponse>(
+    '/api/auth/forgot-password',
+    payload,
+  )
+
+  return response.data
+}
+
+export const resetPassword = async (
+  payload: ResetPasswordRequest,
+): Promise<MessageResponse> => {
+  const response = await apiClient.post<MessageResponse>(
+    '/api/auth/reset-password',
+    payload,
+  )
+
+  return response.data
+}
+
 export const logout = (): void => {
   localStorage.removeItem('placelyt_token')
 }

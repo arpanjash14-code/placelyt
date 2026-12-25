@@ -1,7 +1,9 @@
-
 package com.placelyt.placelyt.service;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.mail.MailException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
@@ -9,12 +11,14 @@ import org.springframework.stereotype.Service;
 @Service
 public class EmailService {
 
+    private static final Logger logger = LoggerFactory.getLogger(EmailService.class);
+
     private final JavaMailSender mailSender;
 
-    @Value("${app.mail.from}")
+    @Value("${app.mail.from:}")
     private String fromEmail;
 
-    @Value("${app.frontend.base-url}")
+    @Value("${app.frontend.base-url:http://localhost:5173}")
     private String frontendBaseUrl;
 
     public EmailService(JavaMailSender mailSender) {
@@ -22,7 +26,6 @@ public class EmailService {
     }
 
     public void sendVerificationEmail(String recipientEmail, String token) {
-
         String verificationUrl = frontendBaseUrl
                 + "/verify-email?token="
                 + token;
@@ -50,5 +53,45 @@ public class EmailService {
         );
 
         mailSender.send(message);
+    }
+
+    public void sendPasswordResetEmail(String recipientEmail, String token) {
+        String resetUrl = frontendBaseUrl + "/reset-password?token=" + token;
+
+        if (fromEmail == null || fromEmail.isBlank()) {
+            logger.warn(
+                    "[DEV MAIL FALLBACK] SMTP not configured. Password reset link for {}: {}",
+                    recipientEmail,
+                    resetUrl
+            );
+            return;
+        }
+
+        SimpleMailMessage message = new SimpleMailMessage();
+        message.setFrom(fromEmail);
+        message.setTo(recipientEmail);
+        message.setSubject("Reset your Placelyt password");
+        message.setText(
+                "Hello,\n\n"
+                + "We received a request to reset your Placelyt password.\n\n"
+                + "Open the link below to choose a new password:\n"
+                + resetUrl
+                + "\n\n"
+                + "This link expires in 15 minutes and can only be used once.\n\n"
+                + "If you did not request a password reset, you can safely ignore this email.\n\n"
+                + "Regards,\n"
+                + "Placelyt Team"
+        );
+
+        try {
+            mailSender.send(message);
+        } catch (MailException ex) {
+            logger.warn(
+                    "[DEV MAIL FALLBACK] Failed to send reset email to {} ({}). Reset link: {}",
+                    recipientEmail,
+                    ex.getMessage(),
+                    resetUrl
+            );
+        }
     }
 }

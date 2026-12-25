@@ -20,6 +20,10 @@ public interface UserRepository extends JpaRepository<User, Long> {
             String emailVerificationTokenHash
     );
 
+    Optional<User> findByPasswordResetTokenHash(
+            String passwordResetTokenHash
+    );
+
     List<User> findByRoleAndApprovalStatusOrderByIdAsc(
             String role,
             com.placelyt.placelyt.entity.RecruiterApprovalStatus approvalStatus

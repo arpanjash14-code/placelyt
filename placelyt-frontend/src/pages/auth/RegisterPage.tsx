@@ -4,6 +4,10 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/useAuth'
 import { useTheme } from '../../context/useTheme'
 import { PlacelytLogo } from '../../components/brand/PlacelytLogo'
+import {
+  evaluatePassword,
+  PasswordStrengthMeter,
+} from '../../components/auth/PasswordStrengthMeter'
 import './AuthPages.css'
 
 function RegisterPage() {
@@ -22,18 +26,14 @@ function RegisterPage() {
   const [error, setError] = useState('')
   const [isLoading, setIsLoading] = useState(false)
 
-  const hasMinimumLength = password.length >= 8
-  const hasUppercase = /[A-Z]/.test(password)
-  const hasLowercase = /[a-z]/.test(password)
-  const hasNumber = /[0-9]/.test(password)
-  const hasSpecialCharacter = /[^A-Za-z0-9]/.test(password)
-
-  const isPasswordValid =
-    hasMinimumLength &&
-    hasUppercase &&
-    hasLowercase &&
-    hasNumber &&
-    hasSpecialCharacter
+  const {
+    hasMinimumLength,
+    hasUppercase,
+    hasLowercase,
+    hasNumber,
+    hasSpecialCharacter,
+    isValid: isPasswordValid,
+  } = evaluatePassword(password)
 
   const passwordsMatch = password.length > 0 && password === confirmPassword
 
@@ -146,6 +146,8 @@ function RegisterPage() {
                 </button>
               </div>
             </div>
+
+            <PasswordStrengthMeter password={password} />
 
             <div className="auth-requirements">
               <p className="auth-requirements-title">Password requirements</p>

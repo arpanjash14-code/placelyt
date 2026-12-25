@@ -48,6 +48,12 @@ public class User {
 
     private LocalDateTime emailVerificationTokenExpiresAt;
 
+    // Password reset token (SHA-256 hash only, single-use)
+    @Column(length = 64)
+    private String passwordResetTokenHash;
+
+    private LocalDateTime passwordResetTokenExpiresAt;
+
     public User() {
     }
 
@@ -153,5 +159,22 @@ public class User {
             LocalDateTime emailVerificationTokenExpiresAt) {
         this.emailVerificationTokenExpiresAt =
                 emailVerificationTokenExpiresAt;
+    }
+
+    public String getPasswordResetTokenHash() {
+        return passwordResetTokenHash;
+    }
+
+    public void setPasswordResetTokenHash(String passwordResetTokenHash) {
+        this.passwordResetTokenHash = passwordResetTokenHash;
+    }
+
+    public LocalDateTime getPasswordResetTokenExpiresAt() {
+        return passwordResetTokenExpiresAt;
+    }
+
+    public void setPasswordResetTokenExpiresAt(
+            LocalDateTime passwordResetTokenExpiresAt) {
+        this.passwordResetTokenExpiresAt = passwordResetTokenExpiresAt;
     }
 }
