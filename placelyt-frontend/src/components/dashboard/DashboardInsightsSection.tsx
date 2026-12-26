@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   Activity,
@@ -58,6 +58,8 @@ interface ActivityItem {
   to: string
 }
 
+type RightTab = 'milestones' | 'activity'
+
 const STATUS_LABELS: Record<ApplicationStatus, string> = {
   APPLIED: 'Applied',
   UNDER_REVIEW: 'In Review',
@@ -98,7 +100,9 @@ const formatRelativeDate = (isoDate: string): string => {
   }).format(date)
 }
 
-const formatDeadlineBadge = (isoDate: string): { label: string; urgent: boolean } | null => {
+const formatDeadlineBadge = (
+  isoDate: string,
+): { label: string; urgent: boolean } | null => {
   const date = new Date(isoDate)
   if (Number.isNaN(date.getTime())) return null
 
@@ -127,6 +131,8 @@ export function DashboardInsightsSection({
   applications,
   careerPaths,
 }: DashboardInsightsSectionProps) {
+  const [activeTab, setActiveTab] = useState<RightTab>('milestones')
+
   const appliedJobIds = useMemo(
     () =>
       new Set(
@@ -153,7 +159,8 @@ export function DashboardInsightsSection({
       items.push({
         id: 'complete-profile',
         title: 'Complete your academic profile',
-        detail: 'Add degree, branch, and CGPA to unlock accurate eligibility checks.',
+        detail:
+          'Add degree, branch, and CGPA to unlock accurate eligibility checks.',
         priority: 'high',
         priorityLabel: 'Priority',
         to: '/profile',
@@ -221,7 +228,8 @@ export function DashboardInsightsSection({
       items.push({
         id: 'all-set',
         title: 'Your workspace is in great shape',
-        detail: 'Explore newly posted openings or review your career roadmap for stretch goals.',
+        detail:
+          'Explore newly posted openings or review your career roadmap for stretch goals.',
         priority: 'done',
         priorityLabel: 'On track',
         to: '/jobs',
@@ -229,10 +237,17 @@ export function DashboardInsightsSection({
       })
     }
 
-    return items.slice(0, 4)
-  }, [profile, skills.length, applications, recommendations, appliedJobIds, topCareerPath])
+    return items.slice(0, 3)
+  }, [
+    profile,
+    skills.length,
+    applications,
+    recommendations,
+    appliedJobIds,
+    topCareerPath,
+  ])
 
-  // 7.8.7 Upcoming Milestones
+  // 7.8.7 Upcoming Milestones (deduplicated against already-applied deadlines)
   const upcomingMilestones = useMemo<MilestoneItem[]>(() => {
     const items: MilestoneItem[] = []
 
@@ -257,7 +272,12 @@ export function DashboardInsightsSection({
     }
 
     const upcomingDeadlines = jobs
-      .filter((job) => job.status === 'OPEN' && job.applicationDeadline)
+      .filter(
+        (job) =>
+          job.status === 'OPEN' &&
+          job.applicationDeadline &&
+          !appliedJobIds.has(job.id),
+      )
       .map((job) => ({
         job,
         deadline: formatDeadlineBadge(job.applicationDeadline as string),
@@ -272,26 +292,33 @@ export function DashboardInsightsSection({
       items.push({
         id: `deadline-${entry.job.id}`,
         title: entry.job.title,
-        subtitle: `${entry.job.companyName}${appliedJobIds.has(entry.job.id) ? ' · Applied' : ''}`,
+        subtitle: `${entry.job.companyName} · Open drive`,
         badge: entry.deadline.label,
         tone: entry.deadline.urgent ? 'warning' : 'info',
         to: `/jobs/${entry.job.id}`,
       })
     }
 
-    if (topCareerPath && items.length < 4) {
-      const targetScore = Math.min(100, Math.ceil((topCareerPath.readinessScore + 15) / 10) * 10)
+    if (
+      topCareerPath &&
+      topCareerPath.readinessScore < 100 &&
+      items.length < 3
+    ) {
+      const targetScore = Math.min(
+        100,
+        Math.ceil((topCareerPath.readinessScore + 15) / 10) * 10,
+      )
       items.push({
         id: `career-target-${topCareerPath.careerPathId}`,
         title: `Reach ${targetScore}% readiness`,
-        subtitle: `${topCareerPath.careerPathName} (${topCareerPath.missingSkills.length} gap${topCareerPath.missingSkills.length === 1 ? '' : 's'} left)`,
+        subtitle: `${topCareerPath.careerPathName} · ${topCareerPath.missingSkills.length} gap${topCareerPath.missingSkills.length === 1 ? '' : 's'} left`,
         badge: `${Math.round(topCareerPath.readinessScore)}% now`,
         tone: 'info',
         to: `/career/${topCareerPath.careerPathId}`,
       })
     }
 
-    return items.slice(0, 4)
+    return items.slice(0, 3)
   }, [applications, jobs, appliedJobIds, topCareerPath])
 
   // 7.8.8 Recent Activity
@@ -301,7 +328,7 @@ export function DashboardInsightsSection({
         (a, b) =>
           new Date(b.appliedAt).getTime() - new Date(a.appliedAt).getTime(),
       )
-      .slice(0, 4)
+      .slice(0, 3)
       .map((app) => ({
         id: `act-app-${app.id}`,
         title: `${STATUS_LABELS[app.status]} · ${app.jobTitle}`,
@@ -311,7 +338,7 @@ export function DashboardInsightsSection({
         to: `/jobs/${app.jobId}`,
       }))
 
-    if (items.length < 4 && skills.length > 0) {
+    if (items.length < 3 && skills.length > 0) {
       const latestSkill = skills[skills.length - 1]
       items.push({
         id: `act-skill-${latestSkill.id}`,
@@ -325,7 +352,7 @@ export function DashboardInsightsSection({
       })
     }
 
-    if (items.length < 4 && topCareerPath) {
+    if (items.length < 3 && topCareerPath) {
       items.push({
         id: `act-career-${topCareerPath.careerPathId}`,
         title: `Top path · ${topCareerPath.careerPathName}`,
@@ -336,13 +363,13 @@ export function DashboardInsightsSection({
       })
     }
 
-    return items.slice(0, 4)
+    return items.slice(0, 3)
   }, [applications, skills, topCareerPath])
 
   return (
     <section
       className="bento-insights-grid"
-      aria-label="Actionable insights and activity"
+      aria-label="Actionable insights and milestones"
     >
       {/* 7.8.3 Your Next Steps */}
       <article className="bento-card insights-card">
@@ -351,7 +378,9 @@ export function DashboardInsightsSection({
             <ListChecks size={17} className="accent-blue" />
             <h3>Your Next Steps</h3>
           </div>
-          <span className="insights-count-pill">{nextSteps.length} actions</span>
+          <span className="insights-count-pill">
+            {nextSteps.length} {nextSteps.length === 1 ? 'action' : 'actions'}
+          </span>
         </div>
 
         <div className="insights-list">
@@ -378,63 +407,83 @@ export function DashboardInsightsSection({
         </div>
       </article>
 
-      {/* 7.8.7 Upcoming Milestones */}
+      {/* 7.8.7 Upcoming Milestones & 7.8.8 Recent Activity (Tabbed) */}
       <article className="bento-card insights-card">
         <div className="card-header">
           <div className="header-with-icon">
-            <CalendarClock size={17} className="accent-teal" />
-            <h3>Upcoming Milestones</h3>
+            {activeTab === 'milestones' ? (
+              <CalendarClock size={17} className="accent-teal" />
+            ) : (
+              <Activity size={17} className="accent-blue" />
+            )}
+            <h3>
+              {activeTab === 'milestones'
+                ? 'Upcoming Milestones'
+                : 'Recent Activity'}
+            </h3>
           </div>
-          <Link to="/career" className="card-link">
-            Roadmap
-          </Link>
+
+          <div
+            className="insights-tab-switch"
+            role="tablist"
+            aria-label="Milestones or Activity"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'milestones'}
+              className={activeTab === 'milestones' ? 'is-active' : ''}
+              onClick={() => setActiveTab('milestones')}
+            >
+              Milestones
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'activity'}
+              className={activeTab === 'activity' ? 'is-active' : ''}
+              onClick={() => setActiveTab('activity')}
+            >
+              Activity
+            </button>
+          </div>
         </div>
 
-        {upcomingMilestones.length > 0 ? (
-          <div className="insights-list">
-            {upcomingMilestones.map((item) => (
-              <Link key={item.id} to={item.to} className="milestone-row">
-                <div className="milestone-icon">
-                  <Flag size={14} />
-                </div>
-                <div className="milestone-main">
-                  <strong className="insight-row-title">{item.title}</strong>
-                  <span className="insight-row-detail">{item.subtitle}</span>
-                </div>
-                <span className={`insight-tone-pill is-${item.tone}`}>
-                  {item.badge}
-                </span>
-              </Link>
-            ))}
-          </div>
-        ) : (
-          <div className="insights-empty">
-            <Sparkles size={18} />
-            <p>
-              Deadlines from open drives, interview stages, and career targets
-              will appear here.
-            </p>
-          </div>
-        )}
-      </article>
-
-      {/* 7.8.8 Recent Activity */}
-      <article className="bento-card insights-card">
-        <div className="card-header">
-          <div className="header-with-icon">
-            <Activity size={17} className="accent-blue" />
-            <h3>Recent Activity</h3>
-          </div>
-          <Link to="/applications" className="card-link">
-            History
-          </Link>
-        </div>
-
-        {recentActivity.length > 0 ? (
+        {activeTab === 'milestones' ? (
+          upcomingMilestones.length > 0 ? (
+            <div className="insights-list">
+              {upcomingMilestones.map((item) => (
+                <Link key={item.id} to={item.to} className="milestone-row">
+                  <div className="milestone-icon">
+                    <Flag size={14} />
+                  </div>
+                  <div className="milestone-main">
+                    <strong className="insight-row-title">{item.title}</strong>
+                    <span className="insight-row-detail">{item.subtitle}</span>
+                  </div>
+                  <span className={`insight-tone-pill is-${item.tone}`}>
+                    {item.badge}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <div className="insights-empty">
+              <Sparkles size={18} />
+              <p>
+                Open drive deadlines, interview stages, and career targets will
+                appear here.
+              </p>
+            </div>
+          )
+        ) : recentActivity.length > 0 ? (
           <div className="activity-feed">
             {recentActivity.map((item) => (
               <Link key={item.id} to={item.to} className="activity-row">
-                <span className={`activity-dot is-${item.tone}`} aria-hidden="true" />
+                <span
+                  className={`activity-dot is-${item.tone}`}
+                  aria-hidden="true"
+                />
                 <div className="activity-main">
                   <div className="activity-top">
                     <strong className="insight-row-title">{item.title}</strong>

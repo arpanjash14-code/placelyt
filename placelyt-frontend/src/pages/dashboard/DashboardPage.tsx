@@ -138,7 +138,7 @@ function DashboardPage() {
     () =>
       [...recommendations]
         .sort((a, b) => b.matchScore - a.matchScore)
-        .slice(0, 4),
+        .slice(0, 3),
     [recommendations],
   )
 
@@ -192,7 +192,7 @@ function DashboardPage() {
           (a, b) =>
             new Date(b.appliedAt).getTime() - new Date(a.appliedAt).getTime(),
         )
-        .slice(0, 4),
+        .slice(0, 3),
     [applications],
   )
 
@@ -319,7 +319,7 @@ function DashboardPage() {
 
           {applications.length > 0 ? (
             <div className="chart-container">
-              <ResponsiveContainer width="100%" height={240}>
+              <ResponsiveContainer width="100%" height={200}>
                 <BarChart
                   data={applicationPipelineData}
                   margin={{ top: 8, right: 8, left: -20, bottom: 0 }}
@@ -401,7 +401,7 @@ function DashboardPage() {
 
           {readinessChartData.length > 0 ? (
             <div className="chart-container">
-              <ResponsiveContainer width="100%" height={240}>
+              <ResponsiveContainer width="100%" height={200}>
                 <BarChart
                   data={readinessChartData}
                   layout="vertical"
@@ -551,72 +551,37 @@ function DashboardPage() {
         </article>
       </section>
 
-      {/* Bottom Row: Skills + Snapshot */}
-      <section className="bento-content-grid">
-        <article className="bento-card">
-          <div className="card-header">
-            <h3>Your Skills</h3>
-            <Link to="/profile" className="card-link">
-              Manage
-            </Link>
-          </div>
-
-          {skills.length > 0 ? (
-            <div className="skill-chips">
-              {skills.map((skill) => (
-                <span className="skill-chip" key={skill.id}>
-                  {skill.skillName}
-                  {skill.proficiency ? ` · ${skill.proficiency}` : ''}
-                </span>
-              ))}
-            </div>
-          ) : (
-            <p className="empty-copy">
-              No skills added yet. Add your stack to improve job matches.
-            </p>
+      {/* Compact Profile & Skills Summary Strip */}
+      <section
+        className="bento-card profile-summary-strip"
+        aria-label="Academic profile summary"
+      >
+        <div className="profile-strip-items">
+          <span className="profile-strip-item">
+            <strong>Academic:</strong>{' '}
+            {profile
+              ? `${profile.degree || 'Degree —'} · ${profile.branch || 'Branch —'}`
+              : 'Profile not set'}
+          </span>
+          {profile?.cgpa != null && (
+            <span className="profile-strip-item">
+              <strong>CGPA:</strong> {profile.cgpa}
+            </span>
           )}
-        </article>
-
-        <article className="bento-card">
-          <div className="card-header">
-            <h3>Academic Snapshot</h3>
-            <Link to="/profile" className="card-link">
-              Edit profile
-            </Link>
-          </div>
-
-          {profile ? (
-            <div className="snapshot-grid">
-              <div>
-                <span className="snapshot-label">Degree</span>
-                <span className="snapshot-value">
-                  {profile.degree || '—'}
-                </span>
-              </div>
-              <div>
-                <span className="snapshot-label">Branch</span>
-                <span className="snapshot-value">
-                  {profile.branch || '—'}
-                </span>
-              </div>
-              <div>
-                <span className="snapshot-label">CGPA</span>
-                <span className="snapshot-value">{profile.cgpa ?? '—'}</span>
-              </div>
-              <div>
-                <span className="snapshot-label">Grad Year</span>
-                <span className="snapshot-value">
-                  {profile.graduationYear ?? '—'}
-                </span>
-              </div>
-            </div>
-          ) : (
-            <p className="empty-copy">
-              Academic details not set yet. Complete your profile to unlock
-              eligibility scoring.
-            </p>
+          {profile?.graduationYear != null && (
+            <span className="profile-strip-item">
+              <strong>Batch:</strong> {profile.graduationYear}
+            </span>
           )}
-        </article>
+          <span className="profile-strip-item">
+            <strong>Skills:</strong> {skills.length} tracked
+          </span>
+        </div>
+
+        <Link to="/profile" className="card-link profile-strip-link">
+          Manage profile &amp; skills
+          <ArrowUpRight size={14} />
+        </Link>
       </section>
     </div>
   )
