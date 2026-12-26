@@ -36,6 +36,8 @@ import type { UserSkill } from '../../types/userSkill'
 import type { Application, ApplicationStatus } from '../../types/application'
 import type { CareerPath } from '../../types/career'
 
+import { DashboardInsightsSection } from '../../components/dashboard/DashboardInsightsSection'
+
 import './DashboardPage.css'
 
 const STATUS_LABELS: Record<ApplicationStatus, string> = {
@@ -459,6 +461,16 @@ function DashboardPage() {
           )}
         </article>
       </section>
+
+      {/* Bento Actionable Insights Row (7.8.3 / 7.8.7 / 7.8.8) */}
+      <DashboardInsightsSection
+        profile={profile}
+        jobs={jobs}
+        recommendations={recommendations}
+        skills={skills}
+        applications={applications}
+        careerPaths={careerPaths}
+      />
 
       {/* Bento Content Row */}
       <section className="bento-content-grid">
