@@ -1,6 +1,8 @@
 
 package com.placelyt.placelyt.controller;
 
+import com.placelyt.placelyt.dto.ChangePasswordRequest;
+import com.placelyt.placelyt.dto.MessageResponse;
 import com.placelyt.placelyt.dto.UserRequest;
 import com.placelyt.placelyt.dto.UserResponse;
 import com.placelyt.placelyt.dto.UpdateUserRequest;
@@ -57,6 +59,20 @@ public class UserController {
                         authentication.getName(),
                         request
                 )
+        );
+    }
+
+    @PutMapping("/me/password")
+    public ResponseEntity<MessageResponse> changeCurrentUserPassword(
+            Authentication authentication,
+            @Valid @RequestBody ChangePasswordRequest request
+    ) {
+        userService.changeCurrentUserPassword(
+                authentication.getName(),
+                request
+        );
+        return ResponseEntity.ok(
+                new MessageResponse("Password updated successfully.")
         );
     }
 

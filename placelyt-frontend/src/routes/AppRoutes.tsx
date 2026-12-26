@@ -11,6 +11,7 @@ import JobDetailsPage from '../pages/jobs/JobDetailsPage'
 import ApplicationsPage from '../pages/applications/ApplicationsPage'
 import RecommendationsPage from '../pages/recommendations/RecommendationsPage'
 import ProfilePage from '../pages/profile/ProfilePage'
+import SettingsPage from '../pages/settings/SettingsPage'
 import CareerPage from '../pages/career/CareerPage'
 import CareerDetailsPage from '../pages/career/CareerDetailsPage'
 import AppLayout from '../components/layout/AppLayout'
@@ -39,6 +40,7 @@ function AppRoutes() {
               element={<RecommendationsPage />}
             />
             <Route path="/profile" element={<ProfilePage />} />
+            <Route path="/settings" element={<SettingsPage />} />
             <Route path="/career" element={<CareerPage />} />
             <Route
               path="/career/:careerId"

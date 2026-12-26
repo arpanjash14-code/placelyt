@@ -12,6 +12,7 @@ import {
   Moon,
   PanelLeftClose,
   PanelLeftOpen,
+  Settings,
   Sparkles,
   Sun,
   User,
@@ -74,7 +75,10 @@ const navGroups: NavGroup[] = [
   {
     id: 'account',
     title: 'Account',
-    items: [{ to: '/profile', label: 'Profile', icon: User }],
+    items: [
+      { to: '/profile', label: 'Profile', icon: User },
+      { to: '/settings', label: 'Settings', icon: Settings },
+    ],
   },
 ]
 
@@ -407,6 +411,19 @@ export function AppLayout() {
                   >
                     <User size={16} />
                     <span>View Profile</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="profile-menu-item"
+                    onClick={() => {
+                      setProfileMenuOpen(false)
+                      navigate('/settings')
+                    }}
+                  >
+                    <Settings size={16} />
+                    <span>Settings</span>
                   </button>
 
                   <button

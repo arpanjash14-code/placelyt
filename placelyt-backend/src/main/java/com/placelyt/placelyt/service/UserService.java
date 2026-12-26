@@ -112,4 +112,33 @@ public class UserService {
                 updatedUser.getRole()
         );
     }
+
+    public void changeCurrentUserPassword(
+            String email,
+            com.placelyt.placelyt.dto.ChangePasswordRequest request) {
+
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() ->
+                        new UserNotFoundException("User not found")
+                );
+
+        if ("demo@placelyt.dev".equalsIgnoreCase(user.getEmail())) {
+            throw new IllegalArgumentException(
+                    "Password changes are disabled for the shared demo account."
+            );
+        }
+
+        if (!passwordEncoder.matches(request.getCurrentPassword(), user.getPassword())) {
+            throw new IllegalArgumentException("Current password is incorrect.");
+        }
+
+        if (passwordEncoder.matches(request.getNewPassword(), user.getPassword())) {
+            throw new IllegalArgumentException(
+                    "New password must be different from your current password."
+            );
+        }
+
+        user.setPassword(passwordEncoder.encode(request.getNewPassword()));
+        userRepository.save(user);
+    }
 }
