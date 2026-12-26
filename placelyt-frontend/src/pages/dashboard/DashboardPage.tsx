@@ -507,8 +507,8 @@ function DashboardPage() {
               <Compass size={17} className="accent-teal" />
               <h3>Recent Applications</h3>
             </div>
-            <Link to="/jobs" className="card-link">
-              Apply more
+            <Link to="/applications" className="card-link">
+              View all
             </Link>
           </div>
 

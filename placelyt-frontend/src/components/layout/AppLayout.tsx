@@ -5,6 +5,7 @@ import {
   Briefcase,
   ChevronDown,
   Compass,
+  FileCheck2,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -44,6 +45,12 @@ const navGroups: NavGroup[] = [
     items: [
       { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
       { to: '/jobs', label: 'Jobs', icon: Briefcase },
+      {
+        to: '/applications',
+        label: 'My Applications',
+        shortLabel: 'Applied',
+        icon: FileCheck2,
+      },
       {
         to: '/recommendations',
         label: 'Recommendations',

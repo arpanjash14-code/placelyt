@@ -8,6 +8,7 @@ import ResetPasswordPage from '../pages/auth/ResetPasswordPage'
 import DashboardPage from '../pages/dashboard/DashboardPage'
 import JobsPage from '../pages/jobs/JobsPage'
 import JobDetailsPage from '../pages/jobs/JobDetailsPage'
+import ApplicationsPage from '../pages/applications/ApplicationsPage'
 import RecommendationsPage from '../pages/recommendations/RecommendationsPage'
 import ProfilePage from '../pages/profile/ProfilePage'
 import CareerPage from '../pages/career/CareerPage'
@@ -32,6 +33,7 @@ function AppRoutes() {
             <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/jobs" element={<JobsPage />} />
             <Route path="/jobs/:jobId" element={<JobDetailsPage />} />
+            <Route path="/applications" element={<ApplicationsPage />} />
             <Route
               path="/recommendations"
               element={<RecommendationsPage />}
