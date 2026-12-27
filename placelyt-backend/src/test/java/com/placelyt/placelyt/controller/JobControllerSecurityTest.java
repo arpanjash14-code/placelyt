@@ -3,7 +3,6 @@ package com.placelyt.placelyt.controller;
 
 import com.placelyt.placelyt.config.JwtAuthenticationFilter;
 import com.placelyt.placelyt.dto.JobRequest;
-import com.placelyt.placelyt.dto.JobResponse;
 import com.placelyt.placelyt.service.JobService;
 
 import org.junit.jupiter.api.Test;

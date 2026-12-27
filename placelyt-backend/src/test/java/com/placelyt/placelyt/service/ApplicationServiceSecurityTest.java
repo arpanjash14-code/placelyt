@@ -4,7 +4,6 @@ package com.placelyt.placelyt.service;
 import com.placelyt.placelyt.entity.*;
 import com.placelyt.placelyt.repository.ApplicationRepository;
 import com.placelyt.placelyt.repository.JobRepository;
-import com.placelyt.placelyt.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -27,9 +26,6 @@ class ApplicationServiceSecurityTest {
     private ApplicationRepository applicationRepository;
 
     @Mock
-    private UserRepository userRepository;
-
-    @Mock
     private JobRepository jobRepository;
 
     @Mock
@@ -50,7 +46,6 @@ class ApplicationServiceSecurityTest {
     private Company otherCompany;
 
     private Job job;
-    private Job otherJob;
 
     private Application application;
 
@@ -74,7 +69,6 @@ otherRecruiter.setEmailVerified(true);
 otherRecruiter.setApprovalStatus(RecruiterApprovalStatus.APPROVED);
 
         job = createJob(100L, company);
-        otherJob = createJob(200L, otherCompany);
 
         application = createApplication(
                 1000L,

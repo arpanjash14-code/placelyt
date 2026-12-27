@@ -16,7 +16,6 @@ import com.placelyt.placelyt.exception.JobNotFoundException;
 import com.placelyt.placelyt.exception.JobNotOpenException;
 import com.placelyt.placelyt.repository.ApplicationRepository;
 import com.placelyt.placelyt.repository.JobRepository;
-import com.placelyt.placelyt.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,20 +30,17 @@ public class ApplicationService {
     private static final String ROLE_RECRUITER = "RECRUITER";
 
     private final ApplicationRepository applicationRepository;
-    private final UserRepository userRepository;
     private final JobRepository jobRepository;
     private final EligibilityService eligibilityService;
     private final AuthenticatedUserService authenticatedUserService;
 
     public ApplicationService(
             ApplicationRepository applicationRepository,
-            UserRepository userRepository,
             JobRepository jobRepository,
             EligibilityService eligibilityService,
             AuthenticatedUserService authenticatedUserService) {
 
         this.applicationRepository = applicationRepository;
-        this.userRepository = userRepository;
         this.jobRepository = jobRepository;
         this.eligibilityService = eligibilityService;
         this.authenticatedUserService = authenticatedUserService;
