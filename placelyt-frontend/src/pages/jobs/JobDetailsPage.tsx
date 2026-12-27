@@ -4,6 +4,7 @@ import axios from 'axios'
 import {
   AlertCircle,
   ArrowLeft,
+  Bookmark,
   Briefcase,
   Building2,
   Calendar,
@@ -25,9 +26,15 @@ import {
 } from '../../services/application/applicationService'
 import { checkEligibility } from '../../services/eligibility/eligibilityService'
 import { getJobById } from '../../services/job/jobService'
+import {
+  getSavedJobs,
+  saveJob,
+  unsaveJob,
+} from '../../services/saved-job/savedJobService'
 import type { Application } from '../../types/application'
 import type { EligibilityResponse } from '../../types/eligibility'
 import type { Job } from '../../types/job'
+import type { SavedJobResponse } from '../../types/savedJob'
 import './JobDetailsPage.css'
 
 const formatLabel = (value: string) =>
@@ -71,6 +78,8 @@ function JobDetailsPage() {
   const [job, setJob] = useState<Job | null>(null)
   const [eligibility, setEligibility] = useState<EligibilityResponse | null>(null)
   const [application, setApplication] = useState<Application | null>(null)
+  const [isSaved, setIsSaved] = useState(false)
+  const [isTogglingSave, setIsTogglingSave] = useState(false)
 
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState('')
@@ -100,7 +109,7 @@ function JobDetailsPage() {
         setActionSuccess('')
         setConfirmWithdraw(false)
 
-        const [jobData, eligibilityData, userApps] = await Promise.all([
+        const [jobData, eligibilityData, userApps, savedJobs] = await Promise.all([
           getJobById(numericJobId),
           user?.id
             ? checkEligibility(user.id, numericJobId).catch(() => null)
@@ -108,6 +117,9 @@ function JobDetailsPage() {
           user?.id
             ? getApplicationsByUser(user.id).catch(() => [] as Application[])
             : Promise.resolve([] as Application[]),
+          user?.id
+            ? getSavedJobs().catch(() => [] as SavedJobResponse[])
+            : Promise.resolve([] as SavedJobResponse[]),
         ])
 
         setJob(jobData)
@@ -115,6 +127,7 @@ function JobDetailsPage() {
         const existingApp =
           userApps.find((app) => app.jobId === numericJobId) ?? null
         setApplication(existingApp)
+        setIsSaved(savedJobs.some((item) => item.jobId === numericJobId))
       } catch (err) {
         if (axios.isAxiosError(err) && err.response?.status === 404) {
           setError('Job not found.')
@@ -184,6 +197,27 @@ function JobDetailsPage() {
     }
   }
 
+  const handleToggleSave = async () => {
+    if (!job || isTogglingSave) return
+
+    setIsTogglingSave(true)
+    setActionError('')
+
+    try {
+      if (isSaved) {
+        await unsaveJob(job.id)
+        setIsSaved(false)
+      } else {
+        await saveJob(job.id)
+        setIsSaved(true)
+      }
+    } catch {
+      setActionError('Unable to update saved job right now. Please try again.')
+    } finally {
+      setIsTogglingSave(false)
+    }
+  }
+
   if (isLoading) {
     return (
       <main className="job-details-page">
@@ -245,11 +279,23 @@ function JobDetailsPage() {
                   <span>{job.companyName}</span>
                 </div>
               </div>
-              <span
-                className={`jd-status-pill ${isJobOpen ? '' : 'jd-status-pill--closed'}`}
-              >
-                {formatLabel(job.status || 'OPEN')}
-              </span>
+              <div className="jd-hero__badges">
+                <button
+                  type="button"
+                  className={`jd-save-btn ${isSaved ? 'jd-save-btn--saved' : ''}`}
+                  onClick={() => void handleToggleSave()}
+                  disabled={isTogglingSave}
+                  aria-pressed={isSaved}
+                >
+                  <Bookmark size={15} fill={isSaved ? 'currentColor' : 'none'} />
+                  {isSaved ? 'Saved' : 'Save Job'}
+                </button>
+                <span
+                  className={`jd-status-pill ${isJobOpen ? '' : 'jd-status-pill--closed'}`}
+                >
+                  {formatLabel(job.status || 'OPEN')}
+                </span>
+              </div>
             </div>
 
             <div className="jd-meta-row">

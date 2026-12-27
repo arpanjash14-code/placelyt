@@ -501,7 +501,7 @@ public class JobService {
                 ));
     }
 
-    private JobResponse toResponse(Job job) {
+    public JobResponse toResponse(Job job) {
 
         List<String> eligibleBranches =
                 job.getEligibleBranches()

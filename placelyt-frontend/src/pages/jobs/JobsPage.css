@@ -42,6 +42,71 @@
   padding: 0.4rem 0.85rem;
 }
 
+/* View Tabs (All / Saved) */
+.jobs-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  width: fit-content;
+  padding: 0.3rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+}
+
+.jobs-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  height: 36px;
+  padding: 0 0.9rem;
+  font-family: var(--font-body);
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.jobs-tab:hover:not(.is-active) {
+  color: var(--text-primary);
+  background: var(--bg-surface-muted);
+}
+
+.jobs-tab.is-active {
+  background: var(--color-blue);
+  color: var(--text-on-accent);
+}
+
+.jobs-tab__count {
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.1rem 0.45rem;
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface-muted);
+  color: var(--text-secondary);
+}
+
+.jobs-tab.is-active .jobs-tab__count {
+  background: rgba(255, 255, 255, 0.22);
+  color: var(--text-on-accent);
+}
+
+.jobs-save-error {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.65rem 0.9rem;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--status-danger-text);
+  background: var(--status-danger-bg);
+  border-radius: var(--radius-sm);
+}
+
 /* Filter Toolbar (Flat Minimalism) */
 .jobs-toolbar {
   display: grid;
@@ -284,6 +349,43 @@
   font-weight: 700;
   color: var(--text-primary);
   white-space: nowrap;
+}
+
+.job-card__btn-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.job-save-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  color: var(--text-secondary);
+  background: var(--bg-base);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: border-color var(--transition-fast), color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.job-save-btn:hover:not(:disabled) {
+  border-color: var(--color-blue);
+  color: var(--color-blue);
+}
+
+.job-save-btn--saved {
+  color: var(--color-blue);
+  background: var(--status-info-bg);
+  border-color: var(--color-blue);
+}
+
+.job-save-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .job-card__cta {

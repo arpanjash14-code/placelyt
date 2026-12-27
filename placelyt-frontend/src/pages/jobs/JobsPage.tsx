@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import {
   AlertCircle,
   ArrowRight,
+  Bookmark,
   Briefcase,
   Building2,
   Calendar,
@@ -15,11 +16,18 @@ import {
 import { useAuth } from '../../context/useAuth'
 import { getApplicationsByUser } from '../../services/application/applicationService'
 import { getAllJobs } from '../../services/job/jobService'
+import {
+  getSavedJobs,
+  saveJob,
+  unsaveJob,
+} from '../../services/saved-job/savedJobService'
 import type { Application } from '../../types/application'
 import type { Job } from '../../types/job'
+import type { SavedJobResponse } from '../../types/savedJob'
 import './JobsPage.css'
 
 type SortOption = 'title' | 'salary-asc' | 'salary-desc' | 'deadline'
+type ViewTab = 'all' | 'saved'
 
 const JOBS_PER_PAGE = 10
 
@@ -62,6 +70,10 @@ function JobsPage() {
 
   const [jobs, setJobs] = useState<Job[]>([])
   const [applications, setApplications] = useState<Application[]>([])
+  const [savedJobIds, setSavedJobIds] = useState<Set<number>>(new Set())
+  const [activeTab, setActiveTab] = useState<ViewTab>('all')
+  const [togglingJobId, setTogglingJobId] = useState<number | null>(null)
+  const [saveError, setSaveError] = useState('')
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState('')
   const [searchTerm, setSearchTerm] = useState('')
@@ -74,16 +86,21 @@ function JobsPage() {
     try {
       setIsLoading(true)
       setError('')
+      setSaveError('')
 
-      const [jobsData, appsData] = await Promise.all([
+      const [jobsData, appsData, savedData] = await Promise.all([
         getAllJobs(),
         user?.id
           ? getApplicationsByUser(user.id).catch(() => [] as Application[])
           : Promise.resolve([] as Application[]),
+        user?.id
+          ? getSavedJobs().catch(() => [] as SavedJobResponse[])
+          : Promise.resolve([] as SavedJobResponse[]),
       ])
 
       setJobs(jobsData)
       setApplications(appsData)
+      setSavedJobIds(new Set(savedData.map((item) => item.jobId)))
     } catch {
       setError('Unable to load jobs. Please try again.')
     } finally {
@@ -120,7 +137,16 @@ function JobsPage() {
     workMode !== '' ||
     sortBy !== 'title'
 
+  const savedCount = useMemo(
+    () => jobs.filter((job) => savedJobIds.has(job.id)).length,
+    [jobs, savedJobIds],
+  )
+
   const filteredJobs = jobs.filter((job) => {
+    if (activeTab === 'saved' && !savedJobIds.has(job.id)) {
+      return false
+    }
+
     const query = searchTerm.trim().toLowerCase()
 
     const matchesSearch =
@@ -166,8 +192,44 @@ function JobsPage() {
   })
 
   const totalPages = Math.ceil(sortedJobs.length / JOBS_PER_PAGE)
-  const startIndex = (currentPage - 1) * JOBS_PER_PAGE
+  const safePage = Math.min(currentPage, Math.max(1, totalPages))
+  const startIndex = (safePage - 1) * JOBS_PER_PAGE
   const paginatedJobs = sortedJobs.slice(startIndex, startIndex + JOBS_PER_PAGE)
+
+  const handleTabChange = (tab: ViewTab) => {
+    setActiveTab(tab)
+    setCurrentPage(1)
+  }
+
+  const handleToggleSave = async (jobId: number) => {
+    if (togglingJobId !== null) return
+
+    const wasSaved = savedJobIds.has(jobId)
+    setTogglingJobId(jobId)
+    setSaveError('')
+
+    try {
+      if (wasSaved) {
+        await unsaveJob(jobId)
+        setSavedJobIds((prev) => {
+          const next = new Set(prev)
+          next.delete(jobId)
+          return next
+        })
+      } else {
+        await saveJob(jobId)
+        setSavedJobIds((prev) => {
+          const next = new Set(prev)
+          next.add(jobId)
+          return next
+        })
+      }
+    } catch {
+      setSaveError('Unable to update saved job. Please try again.')
+    } finally {
+      setTogglingJobId(null)
+    }
+  }
 
   const handleSearchChange = (value: string) => {
     setSearchTerm(value)
@@ -250,6 +312,37 @@ function JobsPage() {
           {jobs.length} open {jobs.length === 1 ? 'role' : 'roles'}
         </span>
       </header>
+
+      <div className="jobs-tabs" role="tablist" aria-label="Job views">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'all'}
+          className={`jobs-tab ${activeTab === 'all' ? 'is-active' : ''}`}
+          onClick={() => handleTabChange('all')}
+        >
+          All Jobs
+          <span className="jobs-tab__count">{jobs.length}</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'saved'}
+          className={`jobs-tab ${activeTab === 'saved' ? 'is-active' : ''}`}
+          onClick={() => handleTabChange('saved')}
+        >
+          <Bookmark size={14} />
+          Saved Jobs
+          <span className="jobs-tab__count">{savedCount}</span>
+        </button>
+      </div>
+
+      {saveError && (
+        <div className="jobs-save-error" role="alert">
+          <AlertCircle size={15} />
+          <span>{saveError}</span>
+        </div>
+      )}
 
       <section className="jobs-toolbar" aria-label="Filter and sort jobs">
         <div className="jobs-field jobs-field--search">
@@ -348,6 +441,21 @@ function JobsPage() {
           <h2>No open roles right now</h2>
           <p>Check back soon as new campus and off-campus listings are posted.</p>
         </div>
+      ) : activeTab === 'saved' && savedCount === 0 ? (
+        <div className="jobs-state-card">
+          <Bookmark size={28} />
+          <h2>No saved jobs yet</h2>
+          <p>
+            Bookmark roles you want to revisit later and they will appear here.
+          </p>
+          <button
+            type="button"
+            className="jobs-retry-btn"
+            onClick={() => handleTabChange('all')}
+          >
+            Browse all jobs
+          </button>
+        </div>
       ) : sortedJobs.length === 0 ? (
         <div className="jobs-state-card">
           <Search size={28} />
@@ -362,6 +470,8 @@ function JobsPage() {
           <section className="jobs-list" aria-label="Available jobs">
             {paginatedJobs.map((job) => {
               const application = applicationByJobId.get(job.id)
+              const isSaved = savedJobIds.has(job.id)
+              const isToggling = togglingJobId === job.id
               const salaryText = formatSalaryRange(
                 job.minimumSalary,
                 job.maximumSalary,
@@ -434,10 +544,30 @@ function JobsPage() {
                     {salaryText && (
                       <span className="job-card__salary">{salaryText}</span>
                     )}
-                    <Link to={`/jobs/${job.id}`} className="job-card__cta">
-                      View Details
-                      <ArrowRight size={15} />
-                    </Link>
+                    <div className="job-card__btn-row">
+                      <button
+                        type="button"
+                        className={`job-save-btn ${isSaved ? 'job-save-btn--saved' : ''}`}
+                        onClick={() => void handleToggleSave(job.id)}
+                        disabled={isToggling}
+                        aria-pressed={isSaved}
+                        aria-label={
+                          isSaved
+                            ? `Remove ${job.title} from saved jobs`
+                            : `Save ${job.title}`
+                        }
+                        title={isSaved ? 'Remove from saved' : 'Save job'}
+                      >
+                        <Bookmark
+                          size={16}
+                          fill={isSaved ? 'currentColor' : 'none'}
+                        />
+                      </button>
+                      <Link to={`/jobs/${job.id}`} className="job-card__cta">
+                        View Details
+                        <ArrowRight size={15} />
+                      </Link>
+                    </div>
                   </div>
                 </article>
               )
@@ -449,8 +579,8 @@ function JobsPage() {
               <button
                 type="button"
                 className="jobs-page-btn"
-                onClick={() => setCurrentPage((page) => page - 1)}
-                disabled={currentPage === 1}
+                onClick={() => setCurrentPage(Math.max(1, safePage - 1))}
+                disabled={safePage === 1}
               >
                 Previous
               </button>
@@ -460,9 +590,9 @@ function JobsPage() {
                   <button
                     key={page}
                     type="button"
-                    className={`jobs-page-btn ${currentPage === page ? 'is-active' : ''}`}
+                    className={`jobs-page-btn ${safePage === page ? 'is-active' : ''}`}
                     onClick={() => setCurrentPage(page)}
-                    aria-current={currentPage === page ? 'page' : undefined}
+                    aria-current={safePage === page ? 'page' : undefined}
                   >
                     {page}
                   </button>
@@ -472,8 +602,8 @@ function JobsPage() {
               <button
                 type="button"
                 className="jobs-page-btn"
-                onClick={() => setCurrentPage((page) => page + 1)}
-                disabled={currentPage === totalPages}
+                onClick={() => setCurrentPage(Math.min(totalPages, safePage + 1))}
+                disabled={safePage === totalPages}
               >
                 Next
               </button>
