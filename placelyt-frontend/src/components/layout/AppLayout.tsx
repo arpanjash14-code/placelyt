@@ -6,6 +6,7 @@ import {
   ChevronDown,
   Compass,
   FileCheck2,
+  Inbox,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -21,6 +22,8 @@ import {
 } from 'lucide-react'
 import { useAuth } from '../../context/useAuth'
 import { useTheme } from '../../context/useTheme'
+import { getInboxMessages, markInboxMessageRead } from '../../services/inbox/inboxService'
+import type { InboxMessage } from '../../types/inbox'
 import { PlacelytLogo } from '../brand/PlacelytLogo'
 import './AppLayout.css'
 
@@ -51,6 +54,12 @@ const navGroups: NavGroup[] = [
         label: 'My Applications',
         shortLabel: 'Applied',
         icon: FileCheck2,
+      },
+      {
+        to: '/inbox',
+        label: 'Inbox',
+        shortLabel: 'Inbox',
+        icon: Inbox,
       },
       {
         to: '/recommendations',
@@ -101,6 +110,7 @@ const getPageTitle = (pathname: string): string => {
   if (pathname.startsWith('/jobs/')) return 'Job Details'
   if (pathname.startsWith('/career/')) return 'Career Roadmap'
   if (pathname.startsWith('/applications')) return 'My Applications'
+  if (pathname.startsWith('/inbox')) return 'Placelyt Inbox'
   if (pathname.startsWith('/settings')) return 'Settings'
   const match = allNavItems.find((item) => pathname.startsWith(item.to))
   return match?.label ?? 'Placelyt'
@@ -122,6 +132,7 @@ export function AppLayout() {
   })
   const [notificationsOpen, setNotificationsOpen] = useState(false)
   const [profileMenuOpen, setProfileMenuOpen] = useState(false)
+  const [inboxMessages, setInboxMessages] = useState<InboxMessage[]>([])
 
   const notificationsRef = useRef<HTMLDivElement>(null)
   const profileMenuRef = useRef<HTMLDivElement>(null)
@@ -141,6 +152,46 @@ export function AppLayout() {
       // Ignore storage failures in private browsing
     }
   }, [sidebarCollapsed])
+
+  useEffect(() => {
+    if (!user?.id) return
+    let active = true
+
+    const refreshInbox = async () => {
+      try {
+        const data = await getInboxMessages()
+        if (active) setInboxMessages(data)
+      } catch {
+        // Non-blocking header poll
+      }
+    }
+
+    void refreshInbox()
+    const handleInboxEvent = () => void refreshInbox()
+    window.addEventListener('placelyt:inbox-updated', handleInboxEvent)
+    return () => {
+      active = false
+      window.removeEventListener('placelyt:inbox-updated', handleInboxEvent)
+    }
+  }, [user?.id, location.pathname])
+
+  const unreadCount = inboxMessages.filter((msg) => !msg.read).length
+  const recentMessages = inboxMessages.slice(0, 4)
+
+  const handleNotificationClick = async (msg: InboxMessage) => {
+    setNotificationsOpen(false)
+    if (!msg.read) {
+      try {
+        await markInboxMessageRead(msg.id)
+        setInboxMessages((prev) =>
+          prev.map((item) => (item.id === msg.id ? { ...item, read: true } : item)),
+        )
+      } catch {
+        // Ignore
+      }
+    }
+    navigate('/inbox')
+  }
 
   useEffect(() => {
     const handlePointerDown = (event: MouseEvent) => {
@@ -329,14 +380,23 @@ export function AppLayout() {
             <div className="header-popover-anchor" ref={notificationsRef}>
               <button
                 type="button"
-                className={`icon-btn ${notificationsOpen ? 'is-active' : ''}`}
-                aria-label="Notifications"
+                className={`icon-btn bell-icon-btn ${notificationsOpen ? 'is-active' : ''}`}
+                aria-label={
+                  unreadCount > 0
+                    ? `Notifications (${unreadCount} unread)`
+                    : 'Notifications'
+                }
                 aria-expanded={notificationsOpen}
                 aria-haspopup="dialog"
                 title="Notifications"
                 onClick={toggleNotifications}
               >
                 <Bell size={18} />
+                {unreadCount > 0 && (
+                  <span className="bell-badge" aria-hidden="true">
+                    {unreadCount > 9 ? '9+' : unreadCount}
+                  </span>
+                )}
               </button>
 
               {notificationsOpen && (
@@ -347,17 +407,49 @@ export function AppLayout() {
                 >
                   <div className="popover-header">
                     <span className="popover-title">Notifications</span>
-                    <span className="popover-badge">All caught up</span>
+                    <span
+                      className={`popover-badge ${unreadCount > 0 ? 'popover-badge--unread' : ''}`}
+                    >
+                      {unreadCount > 0 ? `${unreadCount} unread` : 'All caught up'}
+                    </span>
                   </div>
-                  <div className="popover-empty">
-                    <div className="popover-empty-icon" aria-hidden="true">
-                      <Bell size={20} />
+                  {recentMessages.length === 0 ? (
+                    <div className="popover-empty">
+                      <div className="popover-empty-icon" aria-hidden="true">
+                        <Bell size={20} />
+                      </div>
+                      <p className="popover-empty-title">No new notifications</p>
+                      <p className="popover-empty-text">
+                        Application status updates, interview invites, and career
+                        milestones will appear here.
+                      </p>
                     </div>
-                    <p className="popover-empty-title">No new notifications</p>
-                    <p className="popover-empty-text">
-                      Application status updates, interview invites, and career
-                      milestones will appear here.
-                    </p>
+                  ) : (
+                    <div className="popover-list">
+                      {recentMessages.map((msg) => (
+                        <button
+                          key={msg.id}
+                          type="button"
+                          className={`popover-item ${msg.read ? '' : 'is-unread'}`}
+                          onClick={() => void handleNotificationClick(msg)}
+                        >
+                          <span className="popover-item__title">{msg.title}</span>
+                          <span className="popover-item__sender">{msg.senderName}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  <div className="popover-footer">
+                    <button
+                      type="button"
+                      className="popover-footer-link"
+                      onClick={() => {
+                        setNotificationsOpen(false)
+                        navigate('/inbox')
+                      }}
+                    >
+                      Open Placelyt Inbox
+                    </button>
                   </div>
                 </div>
               )}

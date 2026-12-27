@@ -6,6 +6,7 @@ import com.placelyt.placelyt.dto.ApplicationResponse;
 import com.placelyt.placelyt.entity.Application;
 import com.placelyt.placelyt.entity.ApplicationMode;
 import com.placelyt.placelyt.entity.ApplicationStatus;
+import com.placelyt.placelyt.entity.InboxMessageType;
 import com.placelyt.placelyt.entity.Job;
 import com.placelyt.placelyt.entity.JobStatus;
 import com.placelyt.placelyt.entity.User;
@@ -17,6 +18,7 @@ import com.placelyt.placelyt.exception.JobNotFoundException;
 import com.placelyt.placelyt.exception.JobNotOpenException;
 import com.placelyt.placelyt.repository.ApplicationRepository;
 import com.placelyt.placelyt.repository.JobRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,6 +36,7 @@ public class ApplicationService {
     private final JobRepository jobRepository;
     private final EligibilityService eligibilityService;
     private final AuthenticatedUserService authenticatedUserService;
+    private InboxService inboxService;
 
     public ApplicationService(
             ApplicationRepository applicationRepository,
@@ -45,6 +48,11 @@ public class ApplicationService {
         this.jobRepository = jobRepository;
         this.eligibilityService = eligibilityService;
         this.authenticatedUserService = authenticatedUserService;
+    }
+
+    @Autowired(required = false)
+    public void setInboxService(InboxService inboxService) {
+        this.inboxService = inboxService;
     }
 
     /**
@@ -132,6 +140,20 @@ public class ApplicationService {
 
         Application savedApplication =
                 applicationRepository.save(application);
+
+        if (inboxService != null) {
+            String companyName = job.getCompany() != null ? job.getCompany().getName() : "the company";
+            inboxService.sendDualChannelMessage(
+                    user,
+                    companyName,
+                    "Application received: " + job.getTitle(),
+                    "Your application for " + job.getTitle() + " at " + companyName
+                            + " has been submitted. You can track every stage in My Applications.",
+                    InboxMessageType.APPLICATION_SUBMITTED,
+                    savedApplication.getId(),
+                    job.getId()
+            );
+        }
 
         return toResponse(savedApplication);
     }
@@ -249,6 +271,26 @@ public class ApplicationService {
 
         Application savedApplication =
                 applicationRepository.save(application);
+
+        if (inboxService != null) {
+            String companyName = savedApplication.getJob() != null && savedApplication.getJob().getCompany() != null
+                    ? savedApplication.getJob().getCompany().getName()
+                    : "Recruiting Team";
+            String jobTitle = savedApplication.getJob() != null
+                    ? savedApplication.getJob().getTitle()
+                    : "your role";
+            String readableStatus = newStatus.name().replace('_', ' ');
+            inboxService.sendDualChannelMessage(
+                    savedApplication.getUser(),
+                    companyName,
+                    "Application update: " + jobTitle + " (" + readableStatus + ")",
+                    companyName + " updated your application status for " + jobTitle
+                            + " to " + readableStatus + ".",
+                    InboxMessageType.APPLICATION_STATUS_UPDATE,
+                    savedApplication.getId(),
+                    savedApplication.getJob() != null ? savedApplication.getJob().getId() : null
+            );
+        }
 
         return toResponse(savedApplication);
     }

@@ -94,4 +94,47 @@ public class EmailService {
             );
         }
     }
+
+    public boolean sendNotificationEmail(
+            String recipientEmail,
+            String subject,
+            String body) {
+        if (recipientEmail == null || recipientEmail.isBlank()) {
+            return false;
+        }
+
+        if (fromEmail == null || fromEmail.isBlank()) {
+            logger.info(
+                    "[DEV MAIL FALLBACK] Notification email for {} | Subject: {} | Body: {}",
+                    recipientEmail,
+                    subject,
+                    body
+            );
+            return false;
+        }
+
+        SimpleMailMessage message = new SimpleMailMessage();
+        message.setFrom(fromEmail);
+        message.setTo(recipientEmail);
+        message.setSubject("[Placelyt] " + subject);
+        message.setText(
+                body
+                + "\n\nView all updates in your Placelyt Inbox:\n"
+                + frontendBaseUrl + "/inbox"
+                + "\n\nRegards,\nPlacelyt Team"
+        );
+
+        try {
+            mailSender.send(message);
+            return true;
+        } catch (MailException ex) {
+            logger.warn(
+                    "[DEV MAIL FALLBACK] Failed to send notification email to {} ({}). Subject: {}",
+                    recipientEmail,
+                    ex.getMessage(),
+                    subject
+            );
+            return false;
+        }
+    }
 }
