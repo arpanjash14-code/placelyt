@@ -85,6 +85,8 @@ function JobDetailsPage() {
   const [error, setError] = useState('')
 
   const [resumeUrl, setResumeUrl] = useState('')
+  const [portfolioUrl, setPortfolioUrl] = useState('')
+  const [coverLetter, setCoverLetter] = useState('')
   const [notes, setNotes] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isWithdrawing, setIsWithdrawing] = useState(false)
@@ -161,10 +163,14 @@ function JobDetailsPage() {
     try {
       const created = await createApplication(user.id, job.id, {
         resumeUrl: resumeUrl.trim() || undefined,
+        portfolioUrl: portfolioUrl.trim() || undefined,
+        coverLetter: coverLetter.trim() || undefined,
         notes: notes.trim() || undefined,
       })
       setApplication(created)
       setResumeUrl('')
+      setPortfolioUrl('')
+      setCoverLetter('')
       setNotes('')
       setActionSuccess('Application submitted and added to your pipeline.')
     } catch (err) {
@@ -500,6 +506,18 @@ function JobDetailsPage() {
                   </a>
                 )}
 
+                {application.portfolioUrl && (
+                  <a
+                    href={application.portfolioUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="job-details-back"
+                  >
+                    View submitted portfolio
+                    <ExternalLink size={14} />
+                  </a>
+                )}
+
                 {application.notes && (
                   <p className="jd-app-notes">{application.notes}</p>
                 )}
@@ -534,10 +552,42 @@ function JobDetailsPage() {
                   </div>
                 )}
               </div>
+            ) : job.applicationMode === 'EXTERNAL_PORTAL' ? (
+              <div className="jd-external-box">
+                <span className="jd-external-badge">
+                  <ExternalLink size={13} />
+                  External Company Portal
+                </span>
+                <p className="jd-app-meta">
+                  {job.companyName} manages applications for this role on their
+                  own career portal.
+                </p>
+                {isJobOpen && job.externalApplyUrl ? (
+                  <a
+                    href={job.externalApplyUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="jd-btn jd-btn--primary jd-btn--link"
+                  >
+                    Apply on Company Portal
+                    <ExternalLink size={15} />
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    className="jd-btn jd-btn--primary"
+                    disabled
+                  >
+                    {isJobOpen ? 'Portal Link Unavailable' : 'Applications Closed'}
+                  </button>
+                )}
+              </div>
             ) : (
               <form className="jd-apply-form" onSubmit={handleApply}>
                 <div className="jd-form-field">
-                  <label htmlFor="resume-url">Resume Link (optional)</label>
+                  <label htmlFor="resume-url">
+                    Resume Link {job.requireResume ? '(required)' : '(optional)'}
+                  </label>
                   <input
                     id="resume-url"
                     className="jd-input"
@@ -545,9 +595,42 @@ function JobDetailsPage() {
                     placeholder="https://drive.google.com/..."
                     value={resumeUrl}
                     onChange={(event) => setResumeUrl(event.target.value)}
+                    required={Boolean(job.requireResume)}
                     disabled={!isJobOpen || isSubmitting}
                   />
                 </div>
+
+                <div className="jd-form-field">
+                  <label htmlFor="portfolio-url">
+                    Portfolio / GitHub URL{' '}
+                    {job.requirePortfolioUrl ? '(required)' : '(optional)'}
+                  </label>
+                  <input
+                    id="portfolio-url"
+                    className="jd-input"
+                    type="url"
+                    placeholder="https://github.com/..."
+                    value={portfolioUrl}
+                    onChange={(event) => setPortfolioUrl(event.target.value)}
+                    required={Boolean(job.requirePortfolioUrl)}
+                    disabled={!isJobOpen || isSubmitting}
+                  />
+                </div>
+
+                {job.requireCoverLetter && (
+                  <div className="jd-form-field">
+                    <label htmlFor="cover-letter">Cover Letter (required)</label>
+                    <textarea
+                      id="cover-letter"
+                      className="jd-textarea"
+                      placeholder="Briefly explain why you're a strong fit for this role..."
+                      value={coverLetter}
+                      onChange={(event) => setCoverLetter(event.target.value)}
+                      required
+                      disabled={!isJobOpen || isSubmitting}
+                    />
+                  </div>
+                )}
 
                 <div className="jd-form-field">
                   <label htmlFor="apply-notes">Notes / Cover Note (optional)</label>

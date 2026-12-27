@@ -9,6 +9,7 @@ import {
   Calendar,
   CheckCircle2,
   Clock,
+  ExternalLink,
   MapPin,
   RotateCcw,
   Search,
@@ -488,6 +489,12 @@ function JobsPage() {
                   <div className="job-card__main">
                     <div className="job-card__top">
                       <h2 className="job-card__title">{job.title}</h2>
+                      {job.applicationMode === 'EXTERNAL_PORTAL' && (
+                        <span className="job-badge job-badge--external">
+                          <ExternalLink size={11} />
+                          External Portal
+                        </span>
+                      )}
                       {application && (
                         <span
                           className={`job-badge job-badge--${application.status.toLowerCase()}`}

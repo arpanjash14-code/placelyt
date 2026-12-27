@@ -62,6 +62,19 @@ public class Job {
     @Column(nullable = false, length = 20)
     private JobStatus status;
 
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private ApplicationMode applicationMode = ApplicationMode.IN_PLATFORM;
+
+    @Column(length = 1000)
+    private String externalApplyUrl;
+
+    private Boolean requireResume = false;
+
+    private Boolean requireCoverLetter = false;
+
+    private Boolean requirePortfolioUrl = false;
+
     @BatchSize(size = 50)
     @OneToMany(
             mappedBy = "job",
@@ -227,5 +240,45 @@ public class Job {
             List<JobRequiredSkill> requiredSkills) {
         this.requiredSkills =
                 requiredSkills;
+    }
+
+    public ApplicationMode getApplicationMode() {
+        return applicationMode != null ? applicationMode : ApplicationMode.IN_PLATFORM;
+    }
+
+    public void setApplicationMode(ApplicationMode applicationMode) {
+        this.applicationMode = applicationMode != null ? applicationMode : ApplicationMode.IN_PLATFORM;
+    }
+
+    public String getExternalApplyUrl() {
+        return externalApplyUrl;
+    }
+
+    public void setExternalApplyUrl(String externalApplyUrl) {
+        this.externalApplyUrl = externalApplyUrl;
+    }
+
+    public boolean isRequireResume() {
+        return Boolean.TRUE.equals(requireResume);
+    }
+
+    public void setRequireResume(Boolean requireResume) {
+        this.requireResume = Boolean.TRUE.equals(requireResume);
+    }
+
+    public boolean isRequireCoverLetter() {
+        return Boolean.TRUE.equals(requireCoverLetter);
+    }
+
+    public void setRequireCoverLetter(Boolean requireCoverLetter) {
+        this.requireCoverLetter = Boolean.TRUE.equals(requireCoverLetter);
+    }
+
+    public boolean isRequirePortfolioUrl() {
+        return Boolean.TRUE.equals(requirePortfolioUrl);
+    }
+
+    public void setRequirePortfolioUrl(Boolean requirePortfolioUrl) {
+        this.requirePortfolioUrl = Boolean.TRUE.equals(requirePortfolioUrl);
     }
 }

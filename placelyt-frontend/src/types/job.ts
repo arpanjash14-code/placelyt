@@ -1,3 +1,5 @@
+export type ApplicationMode = 'IN_PLATFORM' | 'EXTERNAL_PORTAL'
+
 export interface Job {
   id: number
   companyId: number
@@ -16,4 +18,9 @@ export interface Job {
   requiredSkills: string[]
   applicationDeadline: string | null
   status: string
+  applicationMode?: ApplicationMode
+  externalApplyUrl?: string | null
+  requireResume?: boolean
+  requireCoverLetter?: boolean
+  requirePortfolioUrl?: boolean
 }

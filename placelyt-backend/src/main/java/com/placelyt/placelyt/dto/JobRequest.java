@@ -11,6 +11,7 @@ import jakarta.validation.constraints.PositiveOrZero;
 import java.time.LocalDate;
 import java.util.List;
 
+import com.placelyt.placelyt.entity.ApplicationMode;
 import com.placelyt.placelyt.entity.EmploymentType;
 import com.placelyt.placelyt.entity.JobStatus;
 import com.placelyt.placelyt.entity.WorkMode;
@@ -56,6 +57,12 @@ public class JobRequest {
 
     @NotNull(message = "Job status is required")
     private JobStatus status;
+
+    private ApplicationMode applicationMode;
+    private String externalApplyUrl;
+    private Boolean requireResume;
+    private Boolean requireCoverLetter;
+    private Boolean requirePortfolioUrl;
 
     public JobRequest() {
     }
@@ -170,5 +177,45 @@ public class JobRequest {
 
     public void setStatus(JobStatus status) {
         this.status = status;
+    }
+
+    public ApplicationMode getApplicationMode() {
+        return applicationMode;
+    }
+
+    public void setApplicationMode(ApplicationMode applicationMode) {
+        this.applicationMode = applicationMode;
+    }
+
+    public String getExternalApplyUrl() {
+        return externalApplyUrl;
+    }
+
+    public void setExternalApplyUrl(String externalApplyUrl) {
+        this.externalApplyUrl = externalApplyUrl;
+    }
+
+    public Boolean getRequireResume() {
+        return requireResume;
+    }
+
+    public void setRequireResume(Boolean requireResume) {
+        this.requireResume = requireResume;
+    }
+
+    public Boolean getRequireCoverLetter() {
+        return requireCoverLetter;
+    }
+
+    public void setRequireCoverLetter(Boolean requireCoverLetter) {
+        this.requireCoverLetter = requireCoverLetter;
+    }
+
+    public Boolean getRequirePortfolioUrl() {
+        return requirePortfolioUrl;
+    }
+
+    public void setRequirePortfolioUrl(Boolean requirePortfolioUrl) {
+        this.requirePortfolioUrl = requirePortfolioUrl;
     }
 }

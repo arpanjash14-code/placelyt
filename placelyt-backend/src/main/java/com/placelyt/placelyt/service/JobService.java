@@ -4,6 +4,7 @@ package com.placelyt.placelyt.service;
 import com.placelyt.placelyt.dto.JobFilterRequest;
 import com.placelyt.placelyt.dto.JobRequest;
 import com.placelyt.placelyt.dto.JobResponse;
+import com.placelyt.placelyt.entity.ApplicationMode;
 import com.placelyt.placelyt.entity.Company;
 import com.placelyt.placelyt.entity.Job;
 import com.placelyt.placelyt.entity.JobEligibleBranch;
@@ -398,6 +399,15 @@ public class JobService {
             throw new InvalidJobException(
                     "Required skill IDs must be positive");
         }
+
+        if (request.getApplicationMode() == ApplicationMode.EXTERNAL_PORTAL) {
+            String url = request.getExternalApplyUrl();
+            if (url == null || url.isBlank()
+                    || (!url.trim().startsWith("https://") && !url.trim().startsWith("http://"))) {
+                throw new InvalidJobException(
+                        "External portal jobs must provide a valid http(s) application URL");
+            }
+        }
     }
 
     private <T> void validateUniqueValues(
@@ -441,6 +451,18 @@ public class JobService {
         );
 
         job.setStatus(request.getStatus());
+        ApplicationMode mode = request.getApplicationMode() != null
+                ? request.getApplicationMode()
+                : ApplicationMode.IN_PLATFORM;
+        job.setApplicationMode(mode);
+        job.setExternalApplyUrl(
+                mode == ApplicationMode.EXTERNAL_PORTAL && request.getExternalApplyUrl() != null
+                        ? request.getExternalApplyUrl().trim()
+                        : null
+        );
+        job.setRequireResume(request.getRequireResume());
+        job.setRequireCoverLetter(request.getRequireCoverLetter());
+        job.setRequirePortfolioUrl(request.getRequirePortfolioUrl());
 
         if (request.getEligibleBranches() != null) {
 
@@ -534,7 +556,12 @@ public class JobService {
                 eligibleBranches,
                 requiredSkills,
                 job.getApplicationDeadline(),
-                job.getStatus()
+                job.getStatus(),
+                job.getApplicationMode(),
+                job.getExternalApplyUrl(),
+                job.isRequireResume(),
+                job.isRequireCoverLetter(),
+                job.isRequirePortfolioUrl()
         );
     }
 }

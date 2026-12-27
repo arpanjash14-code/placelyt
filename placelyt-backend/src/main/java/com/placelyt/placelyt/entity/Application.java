@@ -39,6 +39,9 @@ public class Application {
 
     private String resumeUrl;
 
+    @Column(length = 500)
+    private String portfolioUrl;
+
     @Column(length = 2000)
     private String notes;
 
@@ -99,6 +102,14 @@ public class Application {
 
     public void setResumeUrl(String resumeUrl) {
         this.resumeUrl = resumeUrl;
+    }
+
+    public String getPortfolioUrl() {
+        return portfolioUrl;
+    }
+
+    public void setPortfolioUrl(String portfolioUrl) {
+        this.portfolioUrl = portfolioUrl;
     }
 
     public String getNotes() {

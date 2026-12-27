@@ -4,6 +4,7 @@ package com.placelyt.placelyt.service;
 import com.placelyt.placelyt.dto.ApplicationRequest;
 import com.placelyt.placelyt.dto.ApplicationResponse;
 import com.placelyt.placelyt.entity.Application;
+import com.placelyt.placelyt.entity.ApplicationMode;
 import com.placelyt.placelyt.entity.ApplicationStatus;
 import com.placelyt.placelyt.entity.Job;
 import com.placelyt.placelyt.entity.JobStatus;
@@ -110,15 +111,24 @@ public class ApplicationService {
             );
         }
 
+        if (job.getApplicationMode() == ApplicationMode.EXTERNAL_PORTAL) {
+            throw new IllegalArgumentException(
+                    "This role accepts applications through the company's external portal"
+            );
+        }
+
+        validateRequiredFields(job, request);
+
         Application application = new Application();
 
         application.setUser(user);
         application.setJob(job);
         application.setAppliedAt(LocalDateTime.now());
         application.setStatus(ApplicationStatus.APPLIED);
-        application.setCoverLetter(request.getCoverLetter());
-        application.setResumeUrl(request.getResumeUrl());
-        application.setNotes(request.getNotes());
+        application.setCoverLetter(request != null ? request.getCoverLetter() : null);
+        application.setResumeUrl(request != null ? request.getResumeUrl() : null);
+        application.setPortfolioUrl(request != null ? request.getPortfolioUrl() : null);
+        application.setNotes(request != null ? request.getNotes() : null);
 
         Application savedApplication =
                 applicationRepository.save(application);
@@ -429,6 +439,22 @@ public class ApplicationService {
                 && expectedRole.equalsIgnoreCase(user.getRole());
     }
 
+    private void validateRequiredFields(Job job, ApplicationRequest request) {
+        String resumeUrl = request != null ? request.getResumeUrl() : null;
+        String coverLetter = request != null ? request.getCoverLetter() : null;
+        String portfolioUrl = request != null ? request.getPortfolioUrl() : null;
+
+        if (job.isRequireResume() && (resumeUrl == null || resumeUrl.isBlank())) {
+            throw new IllegalArgumentException("Resume URL is required for this role");
+        }
+        if (job.isRequireCoverLetter() && (coverLetter == null || coverLetter.isBlank())) {
+            throw new IllegalArgumentException("Cover letter is required for this role");
+        }
+        if (job.isRequirePortfolioUrl() && (portfolioUrl == null || portfolioUrl.isBlank())) {
+            throw new IllegalArgumentException("Portfolio URL is required for this role");
+        }
+    }
+
     /**
      * Maps an application entity to the existing response DTO.
      */
@@ -445,6 +471,7 @@ public class ApplicationService {
                 application.getStatus(),
                 application.getCoverLetter(),
                 application.getResumeUrl(),
+                application.getPortfolioUrl(),
                 application.getNotes()
         );
     }

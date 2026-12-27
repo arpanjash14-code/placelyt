@@ -10,6 +10,7 @@ export type ApplicationStatus =
 export interface ApplicationRequest {
   coverLetter?: string
   resumeUrl?: string
+  portfolioUrl?: string
   notes?: string
 }
 
@@ -23,5 +24,6 @@ export interface Application {
   status: ApplicationStatus
   coverLetter: string | null
   resumeUrl: string | null
+  portfolioUrl?: string | null
   notes: string | null
 }

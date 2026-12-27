@@ -4,6 +4,7 @@ public class ApplicationRequest {
 
     private String coverLetter;
     private String resumeUrl;
+    private String portfolioUrl;
     private String notes;
 
     public ApplicationRequest() {
@@ -23,6 +24,14 @@ public class ApplicationRequest {
 
     public void setResumeUrl(String resumeUrl) {
         this.resumeUrl = resumeUrl;
+    }
+
+    public String getPortfolioUrl() {
+        return portfolioUrl;
+    }
+
+    public void setPortfolioUrl(String portfolioUrl) {
+        this.portfolioUrl = portfolioUrl;
     }
 
     public String getNotes() {
