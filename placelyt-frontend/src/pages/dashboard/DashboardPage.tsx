@@ -28,6 +28,7 @@ import { getJobRecommendations } from '../../services/recommendation/recommendat
 import { getUserSkills } from '../../services/user-skills/userSkillService'
 import { getApplicationsByUser } from '../../services/application/applicationService'
 import { getCareerPaths } from '../../services/career/careerService'
+import { getProgressHistory } from '../../services/progress/progressService'
 
 import type { StudentProfile } from '../../types/studentProfile'
 import type { Job } from '../../types/job'
@@ -35,8 +36,10 @@ import type { JobRecommendation } from '../../types/recommendation'
 import type { UserSkill } from '../../types/userSkill'
 import type { Application, ApplicationStatus } from '../../types/application'
 import type { CareerPath } from '../../types/career'
+import type { ProgressSnapshot } from '../../types/progress'
 
 import { DashboardInsightsSection } from '../../components/dashboard/DashboardInsightsSection'
+import { ProgressTrendCard } from '../../components/dashboard/ProgressTrendCard'
 
 import './DashboardPage.css'
 
@@ -61,6 +64,7 @@ function DashboardPage() {
   const [skills, setSkills] = useState<UserSkill[]>([])
   const [applications, setApplications] = useState<Application[]>([])
   const [careerPaths, setCareerPaths] = useState<CareerPath[]>([])
+  const [progressHistory, setProgressHistory] = useState<ProgressSnapshot[]>([])
 
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -83,6 +87,7 @@ function DashboardPage() {
           getUserSkills(user.id),
           getApplicationsByUser(user.id),
           getCareerPaths(user.id),
+          getProgressHistory(),
         ])
 
         if (!isMounted) return
@@ -94,6 +99,7 @@ function DashboardPage() {
           skillsResult,
           applicationsResult,
           careerPathsResult,
+          progressResult,
         ] = results
 
         if (profileResult.status === 'fulfilled') setProfile(profileResult.value)
@@ -107,6 +113,9 @@ function DashboardPage() {
         }
         if (careerPathsResult.status === 'fulfilled') {
           setCareerPaths(careerPathsResult.value)
+        }
+        if (progressResult.status === 'fulfilled') {
+          setProgressHistory(progressResult.value)
         }
       } catch {
         if (isMounted) {
@@ -461,6 +470,9 @@ function DashboardPage() {
           )}
         </article>
       </section>
+
+      {/* Phase 8.3 — Progress Over Time Trend Card */}
+      <ProgressTrendCard snapshots={progressHistory} />
 
       {/* Bento Actionable Insights Row (7.8.3 / 7.8.7 / 7.8.8) */}
       <DashboardInsightsSection
