@@ -45,6 +45,8 @@ import {
   getUserSkills,
   removeUserSkill,
 } from '../../services/user-skills/userSkillService'
+import { getVerificationSummary } from '../../services/verification/verificationService'
+import { VerifiedStudentBadge } from '../../components/common/VerifiedStudentBadge'
 import type { Education } from '../../types/education'
 import type { Experience } from '../../types/experience'
 import type { Preference } from '../../types/preference'
@@ -87,6 +89,7 @@ function ProfilePage() {
   const [educations, setEducations] = useState<Education[]>([])
   const [experiences, setExperiences] = useState<Experience[]>([])
   const [preference, setPreference] = useState<Preference | null>(null)
+  const [isVerifiedStudent, setIsVerifiedStudent] = useState(false)
 
   // Academics form state
   const [fullName, setFullName] = useState('')
@@ -141,7 +144,7 @@ function ProfilePage() {
         setIsLoading(true)
         setNameInput(user.name)
 
-        const [profileRes, skillsRes, catalogRes, eduRes, expRes, prefRes] =
+        const [profileRes, skillsRes, catalogRes, eduRes, expRes, prefRes, verRes] =
           await Promise.all([
             getStudentProfile(user.id).catch(() => null),
             getUserSkills(user.id).catch(() => [] as UserSkill[]),
@@ -149,6 +152,7 @@ function ProfilePage() {
             getEducationByUser(user.id).catch(() => [] as Education[]),
             getExperiencesByUser(user.id).catch(() => [] as Experience[]),
             getPreferenceByUser(user.id).catch(() => null),
+            getVerificationSummary().catch(() => null),
           ])
 
         setStudentProfile(profileRes)
@@ -157,6 +161,7 @@ function ProfilePage() {
         setEducations(eduRes)
         setExperiences(expRes)
         setPreference(prefRes)
+        setIsVerifiedStudent(Boolean(verRes?.verifiedStudent))
 
         if (profileRes) {
           setFullName(profileRes.fullName || user.name)
@@ -488,6 +493,7 @@ function ProfilePage() {
                   <Shield size={12} />
                   {formatLabel(user.role || 'STUDENT')}
                 </span>
+                {isVerifiedStudent && <VerifiedStudentBadge />}
               </div>
             </div>
           </div>

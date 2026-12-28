@@ -29,6 +29,7 @@ import { getUserSkills } from '../../services/user-skills/userSkillService'
 import { getApplicationsByUser } from '../../services/application/applicationService'
 import { getCareerPaths } from '../../services/career/careerService'
 import { getProgressHistory } from '../../services/progress/progressService'
+import { getVerificationSummary } from '../../services/verification/verificationService'
 
 import type { StudentProfile } from '../../types/studentProfile'
 import type { Job } from '../../types/job'
@@ -38,6 +39,7 @@ import type { Application, ApplicationStatus } from '../../types/application'
 import type { CareerPath } from '../../types/career'
 import type { ProgressSnapshot } from '../../types/progress'
 
+import { VerifiedStudentBadge } from '../../components/common/VerifiedStudentBadge'
 import { DashboardInsightsSection } from '../../components/dashboard/DashboardInsightsSection'
 import { ProgressTrendCard } from '../../components/dashboard/ProgressTrendCard'
 
@@ -65,6 +67,7 @@ function DashboardPage() {
   const [applications, setApplications] = useState<Application[]>([])
   const [careerPaths, setCareerPaths] = useState<CareerPath[]>([])
   const [progressHistory, setProgressHistory] = useState<ProgressSnapshot[]>([])
+  const [isVerifiedStudent, setIsVerifiedStudent] = useState(false)
 
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -88,6 +91,7 @@ function DashboardPage() {
           getApplicationsByUser(user.id),
           getCareerPaths(user.id),
           getProgressHistory(),
+          getVerificationSummary(),
         ])
 
         if (!isMounted) return
@@ -100,6 +104,7 @@ function DashboardPage() {
           applicationsResult,
           careerPathsResult,
           progressResult,
+          verificationResult,
         ] = results
 
         if (profileResult.status === 'fulfilled') setProfile(profileResult.value)
@@ -116,6 +121,9 @@ function DashboardPage() {
         }
         if (progressResult.status === 'fulfilled') {
           setProgressHistory(progressResult.value)
+        }
+        if (verificationResult.status === 'fulfilled') {
+          setIsVerifiedStudent(verificationResult.value.verifiedStudent)
         }
       } catch {
         if (isMounted) {
@@ -237,7 +245,10 @@ function DashboardPage() {
     <div className="dashboard-page">
       <div className="dashboard-top">
         <div>
-          <h1 className="dashboard-welcome">Welcome back, {user.name}</h1>
+          <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.65rem' }}>
+            <h1 className="dashboard-welcome">Welcome back, {user.name}</h1>
+            {isVerifiedStudent && <VerifiedStudentBadge />}
+          </div>
           <p className="dashboard-subtitle">
             Track eligibility, applications, and readiness across your target
             roles.

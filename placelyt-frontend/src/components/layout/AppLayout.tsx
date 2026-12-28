@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
+  BadgeCheck,
   Bell,
   Briefcase,
   ChevronDown,
@@ -24,6 +25,7 @@ import {
 import { useAuth } from '../../context/useAuth'
 import { useTheme } from '../../context/useTheme'
 import { getInboxMessages, markInboxMessageRead } from '../../services/inbox/inboxService'
+import { getVerificationSummary } from '../../services/verification/verificationService'
 import type { InboxMessage } from '../../types/inbox'
 import { PlacelytLogo } from '../brand/PlacelytLogo'
 import './AppLayout.css'
@@ -136,6 +138,7 @@ export function AppLayout() {
   const [notificationsOpen, setNotificationsOpen] = useState(false)
   const [profileMenuOpen, setProfileMenuOpen] = useState(false)
   const [inboxMessages, setInboxMessages] = useState<InboxMessage[]>([])
+  const [isVerifiedStudent, setIsVerifiedStudent] = useState(false)
 
   const notificationsRef = useRef<HTMLDivElement>(null)
   const profileMenuRef = useRef<HTMLDivElement>(null)
@@ -169,14 +172,28 @@ export function AppLayout() {
       }
     }
 
+    const refreshVerification = async () => {
+      if (user.role?.toUpperCase() !== 'STUDENT') return
+      try {
+        const summary = await getVerificationSummary()
+        if (active) setIsVerifiedStudent(summary.verifiedStudent)
+      } catch {
+        // Non-blocking badge poll
+      }
+    }
+
     void refreshInbox()
+    void refreshVerification()
     const handleInboxEvent = () => void refreshInbox()
+    const handleVerificationEvent = () => void refreshVerification()
     window.addEventListener('placelyt:inbox-updated', handleInboxEvent)
+    window.addEventListener('placelyt:verification-updated', handleVerificationEvent)
     return () => {
       active = false
       window.removeEventListener('placelyt:inbox-updated', handleInboxEvent)
+      window.removeEventListener('placelyt:verification-updated', handleVerificationEvent)
     }
-  }, [user?.id, location.pathname])
+  }, [user?.id, user?.role, location.pathname])
 
   const unreadCount = inboxMessages.filter((msg) => !msg.read).length
   const recentMessages = inboxMessages.slice(0, 4)
@@ -322,7 +339,19 @@ export function AppLayout() {
               {initial}
             </div>
             <div className="user-meta">
-              <span className="user-name">{displayName}</span>
+              <span
+                className="user-name"
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}
+              >
+                {displayName}
+                {isVerifiedStudent && (
+                  <BadgeCheck
+                    size={14}
+                    color="#14b8a6"
+                    aria-label="Verified Student"
+                  />
+                )}
+              </span>
               {user?.email && <span className="user-email">{user.email}</span>}
             </div>
           </div>

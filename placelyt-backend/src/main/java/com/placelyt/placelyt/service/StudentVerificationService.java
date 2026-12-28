@@ -31,7 +31,7 @@ import java.util.Map;
 @Service
 public class StudentVerificationService {
 
-    private static final long MAX_FILE_SIZE_BYTES = 5L * 1024 * 1024; // 5 MB
+    private static final long MAX_FILE_SIZE_BYTES = 1L * 1024 * 1024; // 1 MB
 
     private final StudentDocumentRepository studentDocumentRepository;
     private final StudentProfileRepository studentProfileRepository;
@@ -74,7 +74,7 @@ public class StudentVerificationService {
             throw new IllegalArgumentException("Please select a file to upload.");
         }
         if (file.getSize() > MAX_FILE_SIZE_BYTES) {
-            throw new IllegalArgumentException("File exceeds the maximum allowed size of 5 MB.");
+            throw new IllegalArgumentException("File exceeds the maximum allowed size of 1 MB.");
         }
 
         String contentType = file.getContentType() != null ? file.getContentType().toLowerCase() : "";
@@ -129,7 +129,7 @@ public class StudentVerificationService {
             throw new IllegalArgumentException("Please select a resume PDF to upload.");
         }
         if (file.getSize() > MAX_FILE_SIZE_BYTES) {
-            throw new IllegalArgumentException("Resume file exceeds the maximum allowed size of 5 MB.");
+            throw new IllegalArgumentException("Resume file exceeds the maximum allowed size of 1 MB.");
         }
 
         String contentType = file.getContentType() != null ? file.getContentType().toLowerCase() : "";

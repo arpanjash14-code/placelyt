@@ -172,7 +172,7 @@ function JobDetailsPage() {
       if (axios.isAxiosError(err) && err.response?.data?.message) {
         setActionError(String(err.response.data.message))
       } else {
-        setActionError('Resume upload failed. Please select a PDF under 5 MB.')
+        setActionError('Resume upload failed. Please select a PDF under 1 MB.')
       }
     } finally {
       setUploadingResume(false)

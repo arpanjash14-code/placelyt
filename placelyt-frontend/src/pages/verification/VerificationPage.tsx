@@ -89,7 +89,7 @@ function VerificationPage() {
       if (axios.isAxiosError(err) && err.response?.data?.message) {
         setError(String(err.response.data.message))
       } else {
-        setError('Upload failed. Check file type and keep files under 5 MB.')
+        setError('Upload failed. Check file type and keep files under 1 MB.')
       }
     } finally {
       setUploadingType(null)
@@ -249,7 +249,7 @@ function VerificationPage() {
                       disabled={isUploading}
                       className="sr-only"
                     />
-                    <span className="doc-formats">Max 5 MB</span>
+                    <span className="doc-formats">Max 1 MB</span>
                   </div>
                 </article>
               )
