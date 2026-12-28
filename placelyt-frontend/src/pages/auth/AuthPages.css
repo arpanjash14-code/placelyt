@@ -118,6 +118,94 @@
   margin-bottom: 6px;
 }
 
+.auth-role-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 5px;
+  margin-bottom: 22px;
+  border-radius: var(--radius-md, 12px);
+  background: var(--bg-surface-muted, rgba(148, 163, 184, 0.1));
+  border: 1px solid var(--border-color);
+}
+
+.auth-role-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm, 8px);
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-decoration: none;
+  border: 1px solid transparent;
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.auth-role-tab:hover {
+  color: var(--text-primary);
+}
+
+.auth-role-tab.is-active {
+  background: var(--color-blue, #2563eb);
+  color: #ffffff;
+  box-shadow: var(--shadow-sm);
+}
+
+.auth-mode-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.auth-mode-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 10px;
+  border-radius: var(--radius-sm, 8px);
+  border: 1px solid var(--border-color);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.83rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.auth-mode-btn:hover {
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
+
+.auth-mode-btn.is-active {
+  border-color: var(--color-blue, #2563eb);
+  background: rgba(37, 99, 235, 0.14);
+  color: var(--text-primary);
+}
+
+.auth-two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+@media (max-width: 480px) {
+  .auth-two-col {
+    grid-template-columns: 1fr;
+  }
+}
+
 .auth-subtitle {
   margin: 0;
   font-size: 0.92rem;

@@ -95,7 +95,43 @@ const navGroups: NavGroup[] = [
   },
 ]
 
-const allNavItems: NavItem[] = navGroups.flatMap((group) => group.items)
+const recruiterNavGroups: NavGroup[] = [
+  {
+    id: 'recruiter-workspace',
+    title: 'Recruiter Desk',
+    items: [
+      { to: '/recruiter', label: 'Recruiter Workspace', icon: Briefcase },
+      { to: '/jobs', label: 'Browse Jobs', icon: Compass },
+    ],
+  },
+  {
+    id: 'account',
+    title: 'Account',
+    items: [{ to: '/settings', label: 'Settings', icon: Settings }],
+  },
+]
+
+const adminNavGroups: NavGroup[] = [
+  {
+    id: 'admin-console',
+    title: 'Admin & TPO Hub',
+    items: [
+      { to: '/admin', label: 'Admin Console', icon: ShieldCheck },
+      { to: '/jobs', label: 'All Jobs', icon: Briefcase },
+    ],
+  },
+  {
+    id: 'account',
+    title: 'Account',
+    items: [{ to: '/settings', label: 'Settings', icon: Settings }],
+  },
+]
+
+const allNavItems: NavItem[] = [
+  ...navGroups,
+  ...recruiterNavGroups,
+  ...adminNavGroups,
+].flatMap((group) => group.items)
 
 const mobileBottomItems: NavItem[] = [
   { to: '/dashboard', label: 'Dashboard', shortLabel: 'Home', icon: LayoutDashboard },
@@ -116,6 +152,8 @@ const getPageTitle = (pathname: string): string => {
   if (pathname.startsWith('/applications')) return 'My Applications'
   if (pathname.startsWith('/inbox')) return 'Placelyt Inbox'
   if (pathname.startsWith('/verification')) return 'Documents & Verification'
+  if (pathname.startsWith('/recruiter')) return 'Recruiter Workspace'
+  if (pathname.startsWith('/admin')) return 'Admin Console'
   if (pathname.startsWith('/settings')) return 'Settings'
   const match = allNavItems.find((item) => pathname.startsWith(item.to))
   return match?.label ?? 'Placelyt'
@@ -310,7 +348,12 @@ export function AppLayout() {
         </div>
 
         <nav className="sidebar-nav" aria-label="Main navigation">
-          {navGroups.map((group) => (
+          {(user?.role?.toUpperCase() === 'ADMIN'
+            ? adminNavGroups
+            : user?.role?.toUpperCase() === 'RECRUITER'
+              ? recruiterNavGroups
+              : navGroups
+          ).map((group) => (
             <div key={group.id} className="sidebar-group">
               <span className="sidebar-group-label">{group.title}</span>
               <div className="sidebar-group-items">

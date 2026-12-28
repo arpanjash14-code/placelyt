@@ -1,5 +1,15 @@
 import { useState, type FormEvent } from 'react'
-import { ArrowRight, Check, Circle, Eye, EyeOff, Moon, Sun } from 'lucide-react'
+import {
+  ArrowRight,
+  Building2,
+  Check,
+  Circle,
+  Eye,
+  EyeOff,
+  GraduationCap,
+  Moon,
+  Sun,
+} from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/useAuth'
 import { useTheme } from '../../context/useTheme'
@@ -83,6 +93,17 @@ function RegisterPage() {
 
       <main className="auth-main">
         <section className="auth-card">
+          <div className="auth-role-switch" role="navigation" aria-label="Account type">
+            <Link to="/register" className="auth-role-tab is-active">
+              <GraduationCap size={16} />
+              Student
+            </Link>
+            <Link to="/recruiter/register" className="auth-role-tab">
+              <Building2 size={16} />
+              Recruiter
+            </Link>
+          </div>
+
           <div className="auth-header">
             <span className="auth-eyebrow brand-font">Get Started</span>
             <h1 className="auth-title">Create your account</h1>

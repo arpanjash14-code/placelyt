@@ -103,6 +103,12 @@ function LandingPage() {
               </Link>
             ) : (
               <>
+                <Link
+                  to="/recruiter/register"
+                  className="landing-btn landing-btn-ghost"
+                >
+                  For Recruiters
+                </Link>
                 <Link to="/login" className="landing-btn landing-btn-ghost">
                   Sign in
                 </Link>

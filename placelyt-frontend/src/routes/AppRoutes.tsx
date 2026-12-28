@@ -3,6 +3,8 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import LandingPage from '../pages/landing/LandingPage'
 import LoginPage from '../pages/auth/LoginPage'
 import RegisterPage from '../pages/auth/RegisterPage'
+import RecruiterRegisterPage from '../pages/auth/RecruiterRegisterPage'
+import VerifyEmailPage from '../pages/auth/VerifyEmailPage'
 import ForgotPasswordPage from '../pages/auth/ForgotPasswordPage'
 import ResetPasswordPage from '../pages/auth/ResetPasswordPage'
 import DashboardPage from '../pages/dashboard/DashboardPage'
@@ -16,6 +18,8 @@ import VerificationPage from '../pages/verification/VerificationPage'
 import SettingsPage from '../pages/settings/SettingsPage'
 import CareerPage from '../pages/career/CareerPage'
 import CareerDetailsPage from '../pages/career/CareerDetailsPage'
+import RecruiterWorkspacePage from '../pages/recruiter/RecruiterWorkspacePage'
+import AdminConsolePage from '../pages/admin/AdminConsolePage'
 import AppLayout from '../components/layout/AppLayout'
 import ProtectedRoute from './ProtectedRoute'
 
@@ -27,6 +31,8 @@ function AppRoutes() {
         <Route path="/" element={<LandingPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
+        <Route path="/recruiter/register" element={<RecruiterRegisterPage />} />
+        <Route path="/verify-email" element={<VerifyEmailPage />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
 
@@ -50,6 +56,8 @@ function AppRoutes() {
               path="/career/:careerId"
               element={<CareerDetailsPage />}
             />
+            <Route path="/recruiter" element={<RecruiterWorkspacePage />} />
+            <Route path="/admin" element={<AdminConsolePage />} />
           </Route>
         </Route>
       </Routes>
