@@ -376,17 +376,49 @@ function RecommendationsPage() {
 
                   <div className="recommendation-skill-group">
                     <h3>Missing Skills</h3>
-                    {recommendation.missingSkills.length > 0 ? (
-                      <ul className="skill-list missing-skills">
-                        {recommendation.missingSkills.map((skill) => (
-                          <li key={skill}>{skill}</li>
-                        ))}
-                      </ul>
-                    ) : (
-                      <p className="no-skills">No missing skills</p>
-                    )}
+                    {(() => {
+                      const relatedSet = new Set(
+                        (recommendation.relatedMatchedSkills ?? []).map((r) =>
+                          r.requiredSkill.toLowerCase(),
+                        ),
+                      )
+                      const trueMissing = recommendation.missingSkills.filter(
+                        (skill) => !relatedSet.has(skill.toLowerCase()),
+                      )
+                      return trueMissing.length > 0 ? (
+                        <ul className="skill-list missing-skills">
+                          {trueMissing.map((skill) => (
+                            <li key={skill}>{skill}</li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="no-skills">No true skill gaps</p>
+                      )
+                    })()}
                   </div>
                 </div>
+
+                {recommendation.relatedMatchedSkills &&
+                  recommendation.relatedMatchedSkills.length > 0 && (
+                    <div className="recommendation-related-skills">
+                      <h3>Related &amp; Transferable Coverage</h3>
+                      <ul className="skill-list related-skills">
+                        {recommendation.relatedMatchedSkills.map((match) => (
+                          <li
+                            key={`${match.requiredSkill}-${match.matchedViaSkill}`}
+                            title={`${match.relationType === 'RELATED' ? 'Related' : 'Transferable'} via your ${match.matchedViaSkill} skill (${Math.round(match.confidence * 100)}% semantic overlap)`}
+                          >
+                            <strong>{match.requiredSkill}</strong>
+                            <span className="related-skill-via">
+                              {match.relationType === 'RELATED'
+                                ? `via ${match.matchedViaSkill}`
+                                : `transferable from ${match.matchedViaSkill}`}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
 
                 <div className="recommendation-card-footer">
                   {hasSkillGaps && (

@@ -153,6 +153,13 @@ public class RecommendationService {
                 )
         );
 
+        response.setRelatedMatchedSkills(
+                skillMatchingEngine.findRelatedMatches(
+                        requiredSkillNames,
+                        userSkills
+                )
+        );
+
         response.setMissingSkills(
                 skillMatchingEngine.findMissingSkillNames(
                         requiredSkillNames,

@@ -480,9 +480,116 @@
   height: 38px;
 }
 
+/* Phase 9.1 Semantic Skill Stack Intelligence */
+.profile-skill-intel {
+  margin-top: 1.5rem;
+  padding-top: 1.35rem;
+  border-top: 1px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.profile-skill-intel__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  color: var(--color-teal);
+}
+
+.profile-skill-intel__head h3 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.profile-skill-intel__head p {
+  margin: 0.2rem 0 0;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.profile-skill-clusters {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 0.75rem;
+}
+
+.profile-cluster-card {
+  padding: 0.85rem 0.95rem;
+  background: var(--bg-base);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.profile-cluster-card__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text-muted);
+}
+
+.profile-intel-suggestions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  padding: 0.95rem 1.05rem;
+  background: var(--bg-base);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+}
+
+.profile-intel-col h4 {
+  margin: 0 0 0.55rem;
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text-muted);
+}
+
+.profile-intel-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.profile-intel-chip {
+  padding: 0.24rem 0.58rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.profile-intel-chip--owned {
+  color: var(--status-success-text);
+  background: var(--status-success-bg);
+}
+
+.profile-intel-chip--next {
+  color: var(--status-info-text);
+  background: var(--status-info-bg);
+}
+
+.profile-intel-chip--transfer {
+  color: var(--text-secondary);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+}
+
 @media (max-width: 760px) {
   .profile-form-grid,
-  .profile-skill-add-row {
+  .profile-skill-add-row,
+  .profile-intel-suggestions {
     grid-template-columns: 1fr;
   }
 }

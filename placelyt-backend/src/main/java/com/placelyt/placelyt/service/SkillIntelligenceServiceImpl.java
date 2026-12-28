@@ -4,8 +4,10 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.placelyt.placelyt.ai.AIProvider;
 import com.placelyt.placelyt.dto.SkillIntelligenceResponse;
+import com.placelyt.placelyt.matching.SkillTaxonomyService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -19,12 +21,22 @@ public class SkillIntelligenceServiceImpl
             LoggerFactory.getLogger(SkillIntelligenceServiceImpl.class);
 
     private final AIProvider aiProvider;
+    private final SkillTaxonomyService skillTaxonomyService;
     private final ObjectMapper objectMapper;
 
     public SkillIntelligenceServiceImpl(
             AIProvider aiProvider) {
 
+        this(aiProvider, null);
+    }
+
+    @Autowired
+    public SkillIntelligenceServiceImpl(
+            AIProvider aiProvider,
+            SkillTaxonomyService skillTaxonomyService) {
+
         this.aiProvider = aiProvider;
+        this.skillTaxonomyService = skillTaxonomyService;
         this.objectMapper = new ObjectMapper();
     }
 
@@ -185,8 +197,10 @@ public class SkillIntelligenceServiceImpl
 
         try {
 
+            String cleanedJson = stripMarkdownCodeFences(aiResponse);
+
             JsonNode root =
-                    objectMapper.readTree(aiResponse);
+                    objectMapper.readTree(cleanedJson);
 
             if (root == null ||
                     !root.isObject()) {
@@ -415,6 +429,21 @@ public class SkillIntelligenceServiceImpl
         }
     }
 
+    private String stripMarkdownCodeFences(String raw) {
+        String trimmed = raw.trim();
+        if (trimmed.startsWith("```")) {
+            int firstNewline = trimmed.indexOf('\n');
+            if (firstNewline != -1) {
+                trimmed = trimmed.substring(firstNewline + 1);
+            }
+            if (trimmed.endsWith("```")) {
+                trimmed = trimmed.substring(0, trimmed.length() - 3);
+            }
+            return trimmed.trim();
+        }
+        return trimmed;
+    }
+
     private SkillIntelligenceResponse createFallbackResponse(
             List<String> skillNames) {
 
@@ -423,13 +452,19 @@ public class SkillIntelligenceServiceImpl
                 new ArrayList<>();
 
         for (String skillName : skillNames) {
+            List<String> related = skillTaxonomyService != null
+                    ? skillTaxonomyService.getRelatedSkills(skillName)
+                    : new ArrayList<>();
+            List<String> transferable = skillTaxonomyService != null
+                    ? skillTaxonomyService.getTransferableSkills(skillName)
+                    : new ArrayList<>();
 
             relationships.add(
                     new SkillIntelligenceResponse
                             .SkillRelationship(
                                     skillName,
-                                    new ArrayList<>(),
-                                    new ArrayList<>()
+                                    related,
+                                    transferable
                             )
             );
         }

@@ -9,9 +9,11 @@ import {
   LogOut,
   Pencil,
   Plus,
+  Layers,
   Save,
   Shield,
   SlidersHorizontal,
+  Sparkles,
   Trash2,
   User as UserIcon,
   Wrench,
@@ -33,7 +35,7 @@ import {
   getPreferenceByUser,
   updatePreference,
 } from '../../services/preference/preferenceService'
-import { getAllSkills } from '../../services/skill/skillService'
+import { getAllSkills, getMySkillIntelligence } from '../../services/skill/skillService'
 import {
   createStudentProfile,
   getStudentProfile,
@@ -50,7 +52,7 @@ import { VerifiedStudentBadge } from '../../components/common/VerifiedStudentBad
 import type { Education } from '../../types/education'
 import type { Experience } from '../../types/experience'
 import type { Preference } from '../../types/preference'
-import type { Skill } from '../../types/skill'
+import type { Skill, StudentSkillIntelligenceResponse } from '../../types/skill'
 import type { StudentProfile } from '../../types/studentProfile'
 import type { UserSkill } from '../../types/userSkill'
 import './ProfilePage.css'
@@ -90,6 +92,7 @@ function ProfilePage() {
   const [experiences, setExperiences] = useState<Experience[]>([])
   const [preference, setPreference] = useState<Preference | null>(null)
   const [isVerifiedStudent, setIsVerifiedStudent] = useState(false)
+  const [skillIntelligence, setSkillIntelligence] = useState<StudentSkillIntelligenceResponse | null>(null)
 
   // Academics form state
   const [fullName, setFullName] = useState('')
@@ -144,7 +147,7 @@ function ProfilePage() {
         setIsLoading(true)
         setNameInput(user.name)
 
-        const [profileRes, skillsRes, catalogRes, eduRes, expRes, prefRes, verRes] =
+        const [profileRes, skillsRes, catalogRes, eduRes, expRes, prefRes, verRes, intelRes] =
           await Promise.all([
             getStudentProfile(user.id).catch(() => null),
             getUserSkills(user.id).catch(() => [] as UserSkill[]),
@@ -153,6 +156,7 @@ function ProfilePage() {
             getExperiencesByUser(user.id).catch(() => [] as Experience[]),
             getPreferenceByUser(user.id).catch(() => null),
             getVerificationSummary().catch(() => null),
+            getMySkillIntelligence().catch(() => null),
           ])
 
         setStudentProfile(profileRes)
@@ -162,6 +166,7 @@ function ProfilePage() {
         setExperiences(expRes)
         setPreference(prefRes)
         setIsVerifiedStudent(Boolean(verRes?.verifiedStudent))
+        setSkillIntelligence(intelRes)
 
         if (profileRes) {
           setFullName(profileRes.fullName || user.name)
@@ -292,6 +297,7 @@ function ProfilePage() {
       })
       setUserSkills((prev) => [...prev, added])
       setSelectedSkillId('')
+      getMySkillIntelligence().then(setSkillIntelligence).catch(() => null)
       showMessage('success', `Added ${added.skillName} to your skills.`)
     } catch {
       showMessage('error', 'Unable to add skill. It may already be on your profile.')
@@ -306,6 +312,7 @@ function ProfilePage() {
     try {
       await removeUserSkill(user.id, userSkillId)
       setUserSkills((prev) => prev.filter((item) => item.id !== userSkillId))
+      getMySkillIntelligence().then(setSkillIntelligence).catch(() => null)
       showMessage('success', 'Skill removed.')
     } catch {
       showMessage('error', 'Unable to remove skill.')
@@ -840,6 +847,69 @@ function ProfilePage() {
                   </button>
                 </div>
               ))}
+            </div>
+          )}
+
+          {skillIntelligence && skillIntelligence.clusters.length > 0 && (
+            <div className="profile-skill-intel">
+              <div className="profile-skill-intel__head">
+                <Sparkles size={16} />
+                <div>
+                  <h3>Semantic Skill Stack Intelligence</h3>
+                  <p>
+                    How Placelyt groups your skills and maps related &amp; transferable capabilities during matching.
+                  </p>
+                </div>
+              </div>
+
+              <div className="profile-skill-clusters">
+                {skillIntelligence.clusters.map((group) => (
+                  <div className="profile-cluster-card" key={group.clusterName}>
+                    <div className="profile-cluster-card__title">
+                      <Layers size={13} />
+                      <span>{group.clusterName}</span>
+                    </div>
+                    <div className="profile-intel-chips">
+                      {group.skills.map((skill) => (
+                        <span className="profile-intel-chip profile-intel-chip--owned" key={skill}>
+                          {skill}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {(skillIntelligence.suggestedNextSkills.length > 0 ||
+                skillIntelligence.transferableCapabilities.length > 0) && (
+                <div className="profile-intel-suggestions">
+                  {skillIntelligence.suggestedNextSkills.length > 0 && (
+                    <div className="profile-intel-col">
+                      <h4>High-Signal Next Skills</h4>
+                      <div className="profile-intel-chips">
+                        {skillIntelligence.suggestedNextSkills.map((skill) => (
+                          <span className="profile-intel-chip profile-intel-chip--next" key={skill}>
+                            + {skill}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {skillIntelligence.transferableCapabilities.length > 0 && (
+                    <div className="profile-intel-col">
+                      <h4>Transferable Capabilities</h4>
+                      <div className="profile-intel-chips">
+                        {skillIntelligence.transferableCapabilities.map((cap) => (
+                          <span className="profile-intel-chip profile-intel-chip--transfer" key={cap}>
+                            {cap}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           )}
         </section>

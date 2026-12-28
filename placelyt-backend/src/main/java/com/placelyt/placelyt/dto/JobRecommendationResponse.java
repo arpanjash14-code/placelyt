@@ -13,6 +13,7 @@ public class JobRecommendationResponse {
     private boolean eligible;
 
     private List<String> matchedSkills = new ArrayList<>();
+    private List<RelatedSkillMatch> relatedMatchedSkills = new ArrayList<>();
     private List<String> missingSkills = new ArrayList<>();
 
     public JobRecommendationResponse() {
@@ -64,6 +65,14 @@ public class JobRecommendationResponse {
 
     public void setMatchedSkills(List<String> matchedSkills) {
         this.matchedSkills = matchedSkills;
+    }
+
+    public List<RelatedSkillMatch> getRelatedMatchedSkills() {
+        return relatedMatchedSkills;
+    }
+
+    public void setRelatedMatchedSkills(List<RelatedSkillMatch> relatedMatchedSkills) {
+        this.relatedMatchedSkills = relatedMatchedSkills;
     }
 
     public List<String> getMissingSkills() {

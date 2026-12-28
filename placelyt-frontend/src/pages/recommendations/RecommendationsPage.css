@@ -393,6 +393,34 @@
   background: var(--status-warning-bg);
 }
 
+.recommendation-related-skills {
+  padding-top: 0.75rem;
+  border-top: 1px dashed var(--border-color);
+}
+
+.recommendation-related-skills h3 {
+  margin: 0 0 0.5rem;
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text-muted);
+}
+
+.related-skills li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--status-info-text);
+  background: var(--status-info-bg);
+}
+
+.related-skill-via {
+  font-weight: 500;
+  opacity: 0.85;
+  font-size: 0.73rem;
+}
+
 .no-skills {
   margin: 0;
   color: var(--text-muted);
