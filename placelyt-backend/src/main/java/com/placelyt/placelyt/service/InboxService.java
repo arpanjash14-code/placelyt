@@ -116,10 +116,36 @@ public class InboxService {
         }
     }
 
+    @Transactional
+    public void sendProfileOnboardingNudge(User student) {
+        if (student == null || student.getId() == null) {
+            return;
+        }
+        InboxMessage nudge = new InboxMessage();
+        nudge.setUser(student);
+        nudge.setSenderName("Placelyt Placement Desk");
+        nudge.setTitle("Complete your profile to unlock AI recommendations & Verified badge");
+        nudge.setBody(
+                "Finish your profile (education, CGPA, skills, and preferences) to unlock personalized "
+                + "AI career recommendations, readiness scores, and roadmaps. Add your 10th, 12th, and "
+                + "latest semester marksheets (plus photo & college ID) in Documents & Verification "
+                + "to earn your Verified Student badge."
+        );
+        nudge.setType(InboxMessageType.PROFILE_NUDGE);
+        nudge.setRead(false);
+        nudge.setEmailDelivered(false);
+        nudge.setCreatedAt(LocalDateTime.now());
+        inboxMessageRepository.save(nudge);
+    }
+
     private void seedDemoMessagesIfEmpty(User user) {
-        if (demoEmail == null
-                || !demoEmail.equalsIgnoreCase(user.getEmail())
-                || inboxMessageRepository.countByUserId(user.getId()) > 0) {
+        if (inboxMessageRepository.countByUserId(user.getId()) > 0) {
+            return;
+        }
+        if (demoEmail == null || !demoEmail.equalsIgnoreCase(user.getEmail())) {
+            if ("STUDENT".equalsIgnoreCase(user.getRole())) {
+                sendProfileOnboardingNudge(user);
+            }
             return;
         }
 

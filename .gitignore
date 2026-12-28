@@ -8,3 +8,6 @@ repomix-output.md
 .idea/
 .DS_Store
 Thumbs.db
+
+# Local dev document uploads
+uploads/

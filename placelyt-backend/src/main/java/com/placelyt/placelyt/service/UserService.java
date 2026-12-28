@@ -8,6 +8,7 @@ import com.placelyt.placelyt.entity.User;
 import com.placelyt.placelyt.exception.DuplicateEmailException;
 import com.placelyt.placelyt.exception.UserNotFoundException;
 import com.placelyt.placelyt.repository.UserRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -19,6 +20,7 @@ public class UserService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private InboxService inboxService;
 
     public UserService(
             UserRepository userRepository,
@@ -26,6 +28,11 @@ public class UserService {
 
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
+    }
+
+    @Autowired(required = false)
+    public void setInboxService(InboxService inboxService) {
+        this.inboxService = inboxService;
     }
 
     public UserResponse createUser(UserRequest request) {
@@ -44,6 +51,10 @@ public class UserService {
         user.setRole("STUDENT");
 
         User savedUser = userRepository.save(user);
+
+        if (inboxService != null) {
+            inboxService.sendProfileOnboardingNudge(savedUser);
+        }
 
         return new UserResponse(
                 savedUser.getId(),
