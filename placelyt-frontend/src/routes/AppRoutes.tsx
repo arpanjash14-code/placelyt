@@ -12,6 +12,7 @@ import ApplicationsPage from '../pages/applications/ApplicationsPage'
 import InboxPage from '../pages/inbox/InboxPage'
 import RecommendationsPage from '../pages/recommendations/RecommendationsPage'
 import ProfilePage from '../pages/profile/ProfilePage'
+import VerificationPage from '../pages/verification/VerificationPage'
 import SettingsPage from '../pages/settings/SettingsPage'
 import CareerPage from '../pages/career/CareerPage'
 import CareerDetailsPage from '../pages/career/CareerDetailsPage'
@@ -42,6 +43,7 @@ function AppRoutes() {
               element={<RecommendationsPage />}
             />
             <Route path="/profile" element={<ProfilePage />} />
+            <Route path="/verification" element={<VerificationPage />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/career" element={<CareerPage />} />
             <Route

@@ -26,6 +26,8 @@ const TYPE_LABELS: Record<InboxMessageType, string> = {
   APPLICATION_SUBMITTED: 'Application',
   APPLICATION_STATUS_UPDATE: 'Status Update',
   RECRUITER_MESSAGE: 'Recruiter',
+  DOCUMENT_VERIFICATION: 'Verification',
+  PROFILE_NUDGE: 'Profile Tip',
   SYSTEM: 'Placelyt',
 }
 

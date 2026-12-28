@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import axios from 'axios'
 import {
@@ -16,6 +16,7 @@ import {
   ShieldAlert,
   ShieldCheck,
   Trash2,
+  Upload,
   XCircle,
 } from 'lucide-react'
 import { useAuth } from '../../context/useAuth'
@@ -31,6 +32,7 @@ import {
   saveJob,
   unsaveJob,
 } from '../../services/saved-job/savedJobService'
+import { uploadApplicationResume } from '../../services/verification/verificationService'
 import type { Application } from '../../types/application'
 import type { EligibilityResponse } from '../../types/eligibility'
 import type { Job } from '../../types/job'
@@ -85,6 +87,8 @@ function JobDetailsPage() {
   const [error, setError] = useState('')
 
   const [resumeUrl, setResumeUrl] = useState('')
+  const [uploadingResume, setUploadingResume] = useState(false)
+  const [uploadedResumeName, setUploadedResumeName] = useState('')
   const [portfolioUrl, setPortfolioUrl] = useState('')
   const [coverLetter, setCoverLetter] = useState('')
   const [notes, setNotes] = useState('')
@@ -152,6 +156,29 @@ function JobDetailsPage() {
     return set
   }, [eligibility])
 
+  const handleResumeUpload = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+
+    setActionError('')
+    setUploadingResume(true)
+
+    try {
+      const uploaded = await uploadApplicationResume(file)
+      setResumeUrl(uploaded.resumeUrl)
+      setUploadedResumeName(uploaded.originalFilename)
+    } catch (err) {
+      if (axios.isAxiosError(err) && err.response?.data?.message) {
+        setActionError(String(err.response.data.message))
+      } else {
+        setActionError('Resume upload failed. Please select a PDF under 5 MB.')
+      }
+    } finally {
+      setUploadingResume(false)
+    }
+  }
+
   const handleApply = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (!user?.id || !job) return
@@ -169,6 +196,7 @@ function JobDetailsPage() {
       })
       setApplication(created)
       setResumeUrl('')
+      setUploadedResumeName('')
       setPortfolioUrl('')
       setCoverLetter('')
       setNotes('')
@@ -586,18 +614,54 @@ function JobDetailsPage() {
               <form className="jd-apply-form" onSubmit={handleApply}>
                 <div className="jd-form-field">
                   <label htmlFor="resume-url">
-                    Resume Link {job.requireResume ? '(required)' : '(optional)'}
+                    Resume Link or PDF {job.requireResume ? '(required)' : '(optional)'}
                   </label>
                   <input
                     id="resume-url"
                     className="jd-input"
-                    type="url"
-                    placeholder="https://drive.google.com/..."
+                    type="text"
+                    placeholder="https://drive.google.com/... or upload a tailored PDF"
                     value={resumeUrl}
                     onChange={(event) => setResumeUrl(event.target.value)}
                     required={Boolean(job.requireResume)}
                     disabled={!isJobOpen || isSubmitting}
                   />
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      flexWrap: 'wrap',
+                      gap: '0.6rem',
+                      marginTop: '0.35rem',
+                    }}
+                  >
+                    <label
+                      htmlFor="job-resume-file"
+                      className="jd-btn jd-btn--ghost"
+                      style={{
+                        cursor: !isJobOpen || isSubmitting || uploadingResume ? 'not-allowed' : 'pointer',
+                        fontSize: '0.82rem',
+                        padding: '0.35rem 0.65rem',
+                        opacity: !isJobOpen || isSubmitting || uploadingResume ? 0.6 : 1,
+                      }}
+                    >
+                      <Upload size={14} />
+                      {uploadingResume ? 'Uploading PDF...' : 'Upload tailored PDF'}
+                    </label>
+                    <input
+                      id="job-resume-file"
+                      type="file"
+                      accept="application/pdf"
+                      onChange={(event) => void handleResumeUpload(event)}
+                      disabled={!isJobOpen || isSubmitting || uploadingResume}
+                      style={{ display: 'none' }}
+                    />
+                    {uploadedResumeName && (
+                      <span style={{ fontSize: '0.8rem', color: '#0f766e', fontWeight: 500 }}>
+                        {uploadedResumeName} ready
+                      </span>
+                    )}
+                  </div>
                 </div>
 
                 <div className="jd-form-field">

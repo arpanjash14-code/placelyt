@@ -14,6 +14,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Settings,
+  ShieldCheck,
   Sparkles,
   Sun,
   User,
@@ -86,6 +87,7 @@ const navGroups: NavGroup[] = [
     title: 'Account',
     items: [
       { to: '/profile', label: 'Profile', icon: User },
+      { to: '/verification', label: 'Verification', icon: ShieldCheck },
       { to: '/settings', label: 'Settings', icon: Settings },
     ],
   },
@@ -111,6 +113,7 @@ const getPageTitle = (pathname: string): string => {
   if (pathname.startsWith('/career/')) return 'Career Roadmap'
   if (pathname.startsWith('/applications')) return 'My Applications'
   if (pathname.startsWith('/inbox')) return 'Placelyt Inbox'
+  if (pathname.startsWith('/verification')) return 'Documents & Verification'
   if (pathname.startsWith('/settings')) return 'Settings'
   const match = allNavItems.find((item) => pathname.startsWith(item.to))
   return match?.label ?? 'Placelyt'
