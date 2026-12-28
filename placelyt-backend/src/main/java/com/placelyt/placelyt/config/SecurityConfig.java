@@ -117,6 +117,12 @@ public class SecurityConfig {
                                 "/api/recruiters/verify-email"
                         ).permitAll()
 
+                        // Public company list for recruiter onboarding dropdown.
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/companies"
+                        ).permitAll()
+
                         // All remaining endpoints require authentication.
                         .anyRequest().authenticated()
                 )

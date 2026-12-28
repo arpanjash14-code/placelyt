@@ -1,12 +1,14 @@
-
 package com.placelyt.placelyt.service;
 
 import com.placelyt.placelyt.dto.RecruiterReviewResponse;
+import com.placelyt.placelyt.entity.CompanyEmailDomain;
 import com.placelyt.placelyt.entity.RecruiterApprovalStatus;
 import com.placelyt.placelyt.entity.User;
-import com.placelyt.placelyt.exception.UserNotFoundException;
 import com.placelyt.placelyt.exception.RecruiterApprovalException;
+import com.placelyt.placelyt.exception.UserNotFoundException;
+import com.placelyt.placelyt.repository.CompanyEmailDomainRepository;
 import com.placelyt.placelyt.repository.UserRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,9 +21,16 @@ public class RecruiterApprovalService {
     private static final String RECRUITER_ROLE = "RECRUITER";
 
     private final UserRepository userRepository;
+    private CompanyEmailDomainRepository companyEmailDomainRepository;
 
     public RecruiterApprovalService(UserRepository userRepository) {
         this.userRepository = userRepository;
+    }
+
+    @Autowired(required = false)
+    public void setCompanyEmailDomainRepository(
+            CompanyEmailDomainRepository companyEmailDomainRepository) {
+        this.companyEmailDomainRepository = companyEmailDomainRepository;
     }
 
     @Transactional(readOnly = true)
@@ -78,6 +87,19 @@ public class RecruiterApprovalService {
         recruiter.setReviewedAt(LocalDateTime.now());
 
         User savedRecruiter = userRepository.save(recruiter);
+
+        if (requestedStatus == RecruiterApprovalStatus.APPROVED
+                && companyEmailDomainRepository != null
+                && savedRecruiter.getCompany() != null) {
+            List<CompanyEmailDomain> domains = companyEmailDomainRepository
+                    .findByCompanyIdOrderByDomainAsc(savedRecruiter.getCompany().getId());
+            for (CompanyEmailDomain domain : domains) {
+                if (!domain.isActive()) {
+                    domain.setActive(true);
+                    companyEmailDomainRepository.save(domain);
+                }
+            }
+        }
 
         return toResponse(savedRecruiter);
     }

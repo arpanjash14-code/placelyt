@@ -1,9 +1,7 @@
-
 package com.placelyt.placelyt.dto;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 
@@ -23,9 +21,20 @@ public class RecruiterRegistrationRequest {
             message = "Password must be between 8 and 72 characters")
     private String password;
 
-    @NotNull(message = "Company ID is required")
     @Positive(message = "Company ID must be positive")
     private Long companyId;
+
+    @Size(max = 255, message = "Company name cannot exceed 255 characters")
+    private String requestedCompanyName;
+
+    @Size(max = 255, message = "Company website cannot exceed 255 characters")
+    private String requestedCompanyWebsite;
+
+    @Size(max = 255, message = "Company location cannot exceed 255 characters")
+    private String requestedCompanyLocation;
+
+    @Size(max = 120, message = "Company industry cannot exceed 120 characters")
+    private String requestedCompanyIndustry;
 
     public RecruiterRegistrationRequest() {
     }
@@ -60,5 +69,37 @@ public class RecruiterRegistrationRequest {
 
     public void setCompanyId(Long companyId) {
         this.companyId = companyId;
+    }
+
+    public String getRequestedCompanyName() {
+        return requestedCompanyName;
+    }
+
+    public void setRequestedCompanyName(String requestedCompanyName) {
+        this.requestedCompanyName = requestedCompanyName;
+    }
+
+    public String getRequestedCompanyWebsite() {
+        return requestedCompanyWebsite;
+    }
+
+    public void setRequestedCompanyWebsite(String requestedCompanyWebsite) {
+        this.requestedCompanyWebsite = requestedCompanyWebsite;
+    }
+
+    public String getRequestedCompanyLocation() {
+        return requestedCompanyLocation;
+    }
+
+    public void setRequestedCompanyLocation(String requestedCompanyLocation) {
+        this.requestedCompanyLocation = requestedCompanyLocation;
+    }
+
+    public String getRequestedCompanyIndustry() {
+        return requestedCompanyIndustry;
+    }
+
+    public void setRequestedCompanyIndustry(String requestedCompanyIndustry) {
+        this.requestedCompanyIndustry = requestedCompanyIndustry;
     }
 }

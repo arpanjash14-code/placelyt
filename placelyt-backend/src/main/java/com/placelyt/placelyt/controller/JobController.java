@@ -26,7 +26,7 @@ public class JobController {
     }
 
     @PostMapping("/company/{companyId}")
-    @PreAuthorize("hasRole('RECRUITER')")
+    @PreAuthorize("hasAnyRole('RECRUITER','ADMIN')")
     public ResponseEntity<JobResponse> createJob(
             @PathVariable Long companyId,
             @Valid @RequestBody JobRequest request) {
@@ -87,7 +87,7 @@ public class JobController {
     }
 
     @PutMapping("/{jobId}")
-    @PreAuthorize("hasRole('RECRUITER')")
+    @PreAuthorize("hasAnyRole('RECRUITER','ADMIN')")
     public ResponseEntity<JobResponse> updateJob(
             @PathVariable Long jobId,
             @Valid @RequestBody JobRequest request) {
@@ -98,7 +98,7 @@ public class JobController {
     }
 
     @DeleteMapping("/{jobId}")
-    @PreAuthorize("hasRole('RECRUITER')")
+    @PreAuthorize("hasAnyRole('RECRUITER','ADMIN')")
     public ResponseEntity<Void> deleteJob(
             @PathVariable Long jobId) {
 
