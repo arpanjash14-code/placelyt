@@ -10,11 +10,15 @@ public class JobRecommendationResponse {
     private String companyName;
 
     private double matchScore;
+    private double ruleScore;
+    private double semanticScore;
+    private String matchingStrategy = "DETERMINISTIC_ONLY";
     private boolean eligible;
 
     private List<String> matchedSkills = new ArrayList<>();
     private List<RelatedSkillMatch> relatedMatchedSkills = new ArrayList<>();
     private List<String> missingSkills = new ArrayList<>();
+    private List<String> matchHighlights = new ArrayList<>();
 
     public JobRecommendationResponse() {
     }
@@ -51,6 +55,30 @@ public class JobRecommendationResponse {
         this.matchScore = matchScore;
     }
 
+    public double getRuleScore() {
+        return ruleScore;
+    }
+
+    public void setRuleScore(double ruleScore) {
+        this.ruleScore = ruleScore;
+    }
+
+    public double getSemanticScore() {
+        return semanticScore;
+    }
+
+    public void setSemanticScore(double semanticScore) {
+        this.semanticScore = semanticScore;
+    }
+
+    public String getMatchingStrategy() {
+        return matchingStrategy;
+    }
+
+    public void setMatchingStrategy(String matchingStrategy) {
+        this.matchingStrategy = matchingStrategy;
+    }
+
     public boolean isEligible() {
         return eligible;
     }
@@ -81,5 +109,13 @@ public class JobRecommendationResponse {
 
     public void setMissingSkills(List<String> missingSkills) {
         this.missingSkills = missingSkills;
+    }
+
+    public List<String> getMatchHighlights() {
+        return matchHighlights;
+    }
+
+    public void setMatchHighlights(List<String> matchHighlights) {
+        this.matchHighlights = matchHighlights;
     }
 }

@@ -11,8 +11,12 @@ export interface JobRecommendation {
   jobTitle: string
   companyName: string
   matchScore: number
+  ruleScore?: number
+  semanticScore?: number
+  matchingStrategy?: 'HYBRID' | 'DETERMINISTIC_ONLY' | string
   eligible: boolean
   matchedSkills: string[]
   relatedMatchedSkills?: RelatedSkillMatch[]
   missingSkills: string[]
+  matchHighlights?: string[]
 }

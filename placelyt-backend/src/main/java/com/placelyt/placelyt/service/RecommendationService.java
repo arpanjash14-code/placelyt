@@ -1,18 +1,22 @@
 package com.placelyt.placelyt.service;
 
 import com.placelyt.placelyt.dto.JobRecommendationResponse;
+import com.placelyt.placelyt.dto.RelatedSkillMatch;
 import com.placelyt.placelyt.entity.Job;
 import com.placelyt.placelyt.entity.JobRequiredSkill;
 import com.placelyt.placelyt.entity.JobStatus;
 import com.placelyt.placelyt.entity.Preference;
 import com.placelyt.placelyt.entity.StudentProfile;
 import com.placelyt.placelyt.entity.UserSkill;
+import com.placelyt.placelyt.matching.HybridJobMatchingEngine;
+import com.placelyt.placelyt.matching.HybridMatchResult;
 import com.placelyt.placelyt.matching.JobMatchingEngine;
 import com.placelyt.placelyt.matching.SkillMatchingEngine;
 import com.placelyt.placelyt.repository.JobRepository;
 import com.placelyt.placelyt.repository.PreferenceRepository;
 import com.placelyt.placelyt.repository.StudentProfileRepository;
 import com.placelyt.placelyt.repository.UserSkillRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -28,6 +32,7 @@ public class RecommendationService {
     private final JobRepository jobRepository;
     private final JobMatchingEngine jobMatchingEngine;
     private final SkillMatchingEngine skillMatchingEngine;
+    private final HybridJobMatchingEngine hybridJobMatchingEngine;
 
     public RecommendationService(
             StudentProfileRepository studentProfileRepository,
@@ -36,28 +41,37 @@ public class RecommendationService {
             JobRepository jobRepository,
             JobMatchingEngine jobMatchingEngine,
             SkillMatchingEngine skillMatchingEngine) {
-
-        this.studentProfileRepository =
-                studentProfileRepository;
-
-        this.preferenceRepository =
-                preferenceRepository;
-
-        this.userSkillRepository =
-                userSkillRepository;
-
-        this.jobRepository =
-                jobRepository;
-
-        this.jobMatchingEngine =
-                jobMatchingEngine;
-
-        this.skillMatchingEngine =
-                skillMatchingEngine;
+        this(
+                studentProfileRepository,
+                preferenceRepository,
+                userSkillRepository,
+                jobRepository,
+                jobMatchingEngine,
+                skillMatchingEngine,
+                null
+        );
     }
 
-    public List<JobRecommendationResponse> getRecommendations(
-            Long userId) {
+    @Autowired
+    public RecommendationService(
+            StudentProfileRepository studentProfileRepository,
+            PreferenceRepository preferenceRepository,
+            UserSkillRepository userSkillRepository,
+            JobRepository jobRepository,
+            JobMatchingEngine jobMatchingEngine,
+            SkillMatchingEngine skillMatchingEngine,
+            HybridJobMatchingEngine hybridJobMatchingEngine) {
+
+        this.studentProfileRepository = studentProfileRepository;
+        this.preferenceRepository = preferenceRepository;
+        this.userSkillRepository = userSkillRepository;
+        this.jobRepository = jobRepository;
+        this.jobMatchingEngine = jobMatchingEngine;
+        this.skillMatchingEngine = skillMatchingEngine;
+        this.hybridJobMatchingEngine = hybridJobMatchingEngine;
+    }
+
+    public List<JobRecommendationResponse> getRecommendations(Long userId) {
 
         StudentProfile student =
                 studentProfileRepository
@@ -82,25 +96,16 @@ public class RecommendationService {
                         JobStatus.OPEN
                 );
 
+        float[] studentVector = hybridJobMatchingEngine != null
+                ? hybridJobMatchingEngine.embedStudentProfile(student, preference, userSkills)
+                : new float[0];
+
         return jobs.stream()
-                .filter(job ->
-                        jobMatchingEngine.isEligible(
-                                student,
-                                job
-                        )
-                )
-                .map(job ->
-                        createRecommendation(
-                                student,
-                                preference,
-                                userSkills,
-                                job
-                        )
-                )
+                .filter(job -> jobMatchingEngine.isEligible(student, job))
+                .map(job -> createRecommendation(student, preference, userSkills, studentVector, job))
                 .sorted(
                         Comparator.comparingDouble(
-                                JobRecommendationResponse
-                                        ::getMatchScore
+                                JobRecommendationResponse::getMatchScore
                         ).reversed()
                 )
                 .toList();
@@ -110,9 +115,10 @@ public class RecommendationService {
             StudentProfile student,
             Preference preference,
             List<UserSkill> userSkills,
+            float[] studentVector,
             Job job) {
 
-        double score =
+        double ruleScore =
                 jobMatchingEngine.calculateMatchScore(
                         student,
                         preference,
@@ -120,84 +126,76 @@ public class RecommendationService {
                         job
                 );
 
-        JobRecommendationResponse response =
-                new JobRecommendationResponse();
+        List<String> requiredSkillNames = getRequiredSkillNames(job);
 
-        response.setJobId(
-                job.getId()
+        List<String> matchedSkills = skillMatchingEngine.findMatchedSkillNames(
+                requiredSkillNames,
+                userSkills
         );
 
-        response.setJobTitle(
-                job.getTitle()
+        List<RelatedSkillMatch> relatedMatchedSkills = skillMatchingEngine.findRelatedMatches(
+                requiredSkillNames,
+                userSkills
         );
 
-        response.setCompanyName(
-                job.getCompany().getName()
+        List<String> missingSkills = skillMatchingEngine.findMissingSkillNames(
+                requiredSkillNames,
+                userSkills
         );
 
-        response.setMatchScore(
-                score
-        );
+        JobRecommendationResponse response = new JobRecommendationResponse();
+        response.setJobId(job.getId());
+        response.setJobTitle(job.getTitle());
+        response.setCompanyName(job.getCompany().getName());
+        response.setEligible(true);
+        response.setMatchedSkills(matchedSkills);
+        response.setRelatedMatchedSkills(relatedMatchedSkills);
+        response.setMissingSkills(missingSkills);
 
-        response.setEligible(
-                true
-        );
-
-        List<String> requiredSkillNames =
-                getRequiredSkillNames(job);
-
-        response.setMatchedSkills(
-                skillMatchingEngine.findMatchedSkillNames(
-                        requiredSkillNames,
-                        userSkills
-                )
-        );
-
-        response.setRelatedMatchedSkills(
-                skillMatchingEngine.findRelatedMatches(
-                        requiredSkillNames,
-                        userSkills
-                )
-        );
-
-        response.setMissingSkills(
-                skillMatchingEngine.findMissingSkillNames(
-                        requiredSkillNames,
-                        userSkills
-                )
-        );
+        if (hybridJobMatchingEngine != null) {
+            HybridMatchResult hybrid = hybridJobMatchingEngine.fuseScore(
+                    ruleScore,
+                    studentVector,
+                    student,
+                    preference,
+                    userSkills,
+                    job,
+                    matchedSkills,
+                    relatedMatchedSkills,
+                    missingSkills
+            );
+            response.setMatchScore(hybrid.hybridScore());
+            response.setRuleScore(hybrid.ruleScore());
+            response.setSemanticScore(hybrid.semanticScore());
+            response.setMatchingStrategy(hybrid.matchingStrategy());
+            response.setMatchHighlights(hybrid.matchHighlights());
+        } else {
+            response.setMatchScore(ruleScore);
+            response.setRuleScore(ruleScore);
+            response.setSemanticScore(0.0);
+            response.setMatchingStrategy(HybridJobMatchingEngine.STRATEGY_DETERMINISTIC);
+            response.setMatchHighlights(List.of());
+        }
 
         return response;
     }
 
-    private List<String> getRequiredSkillNames(
-            Job job) {
-
-        List<String> requiredSkillNames =
-                new ArrayList<>();
+    private List<String> getRequiredSkillNames(Job job) {
+        List<String> requiredSkillNames = new ArrayList<>();
 
         if (job == null
                 || job.getRequiredSkills() == null
                 || job.getRequiredSkills().isEmpty()) {
-
             return requiredSkillNames;
         }
 
-        for (JobRequiredSkill requiredSkill
-                : job.getRequiredSkills()) {
-
+        for (JobRequiredSkill requiredSkill : job.getRequiredSkills()) {
             if (requiredSkill == null
                     || requiredSkill.getSkill() == null
                     || requiredSkill.getSkill().getName() == null) {
-
                 continue;
             }
-
-            requiredSkillNames.add(
-                    requiredSkill
-                            .getSkill()
-                            .getName()
-            );
+            requiredSkillNames.add(requiredSkill.getSkill().getName());
         }
 
         return requiredSkillNames;
