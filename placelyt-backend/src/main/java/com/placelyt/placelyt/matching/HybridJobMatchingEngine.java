@@ -5,7 +5,6 @@ import com.placelyt.placelyt.ai.embedding.EmbeddingService;
 import com.placelyt.placelyt.ai.embedding.VectorMath;
 import com.placelyt.placelyt.dto.RelatedSkillMatch;
 import com.placelyt.placelyt.entity.Job;
-import com.placelyt.placelyt.entity.JobRequiredSkill;
 import com.placelyt.placelyt.entity.Preference;
 import com.placelyt.placelyt.entity.StudentProfile;
 import com.placelyt.placelyt.entity.UserSkill;

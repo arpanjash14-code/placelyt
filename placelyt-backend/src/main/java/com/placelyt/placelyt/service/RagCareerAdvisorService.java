@@ -18,7 +18,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
-import java.util.stream.Collectors;
 
 /**
  * Conversational RAG Career Advisor + Deep Roadmap Service (Phases 9.4–9.6).
