@@ -5,14 +5,18 @@ export const sendAdvisorMessage = async (
   message: string,
   history: AdvisorChatTurn[],
 ): Promise<AdvisorChatResponse> => {
-  const response = await apiClient.post<AdvisorChatResponse>('/advisor/chat', {
-    message,
-    history,
-  })
+  const response = await apiClient.post<AdvisorChatResponse>(
+    '/api/advisor/chat',
+    {
+      message,
+      history,
+    },
+    { timeout: 20000 },
+  )
   return response.data
 }
 
 export const getAdvisorStarters = async (): Promise<string[]> => {
-  const response = await apiClient.get<string[]>('/advisor/starters')
+  const response = await apiClient.get<string[]>('/api/advisor/starters')
   return response.data
 }
