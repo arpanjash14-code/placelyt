@@ -349,63 +349,7 @@
   text-decoration: underline;
 }
 
-/* Hybrid AI Breakdown & Highlights */
-.rec-hybrid-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  padding: 0.24rem 0.6rem;
-  border-radius: 999px;
-  font-size: 0.75rem;
-  font-weight: 700;
-  color: var(--color-blue);
-  background: var(--status-info-bg);
-  border: 1px solid var(--border-color);
-}
-
-.rec-hybrid-breakdown {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-}
-
-.rec-breakdown-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.3rem 0.65rem;
-  border-radius: var(--radius-sm);
-  background: var(--bg-subtle);
-  border: 1px solid var(--border-color);
-  font-size: 0.78rem;
-  color: var(--text-secondary);
-}
-
-.rec-breakdown-pill strong {
-  color: var(--text-primary);
-  font-weight: 700;
-}
-
-.rec-breakdown-pill--semantic {
-  background: var(--status-info-bg);
-  border-color: transparent;
-}
-
-.rec-breakdown-pill--semantic strong {
-  color: var(--status-info-text);
-}
-
-.rec-breakdown-label {
-  font-weight: 600;
-}
-
-.rec-breakdown-sep {
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: var(--text-muted);
-}
-
+/* Match Highlights */
 .rec-highlights-list {
   display: flex;
   flex-direction: column;

@@ -340,16 +340,6 @@ function RecommendationsPage() {
                     )}
                   </span>
 
-                  {recommendation.matchingStrategy === 'HYBRID' && (
-                    <span
-                      className="rec-hybrid-badge"
-                      title="Hybrid ranking: 75% deterministic rule fit + 25% semantic vector alignment"
-                    >
-                      <Sparkles size={12} />
-                      Hybrid AI
-                    </span>
-                  )}
-
                   {existingApp && (
                     <span className="rec-applied-badge">
                       <CheckCircle2 size={13} />
@@ -357,31 +347,6 @@ function RecommendationsPage() {
                     </span>
                   )}
                 </div>
-
-                {recommendation.matchingStrategy === 'HYBRID' &&
-                  typeof recommendation.ruleScore === 'number' &&
-                  typeof recommendation.semanticScore === 'number' && (
-                    <div
-                      className="rec-hybrid-breakdown"
-                      aria-label="Hybrid match score breakdown"
-                    >
-                      <div className="rec-breakdown-pill">
-                        <span className="rec-breakdown-label">Rule Fit</span>
-                        <strong>{recommendation.ruleScore.toFixed(0)}%</strong>
-                      </div>
-                      <span className="rec-breakdown-sep" aria-hidden="true">
-                        +
-                      </span>
-                      <div className="rec-breakdown-pill rec-breakdown-pill--semantic">
-                        <span className="rec-breakdown-label">
-                          Semantic Fit
-                        </span>
-                        <strong>
-                          {recommendation.semanticScore.toFixed(0)}%
-                        </strong>
-                      </div>
-                    </div>
-                  )}
 
                 {recommendation.matchHighlights &&
                   recommendation.matchHighlights.length > 0 && (

@@ -256,14 +256,12 @@ public class HybridJobMatchingEngine {
             List<String> topClusters = extractTopClusters(extractCanonicalSkills(userSkills));
             String stackSuffix = topClusters.isEmpty()
                     ? "your profile"
-                    : "your " + String.join(" & ", topClusters) + " stack";
+                    : "your " + String.join(" and ", topClusters) + " stack";
 
             if (semanticScore >= 55.0) {
-                highlights.add(String.format(Locale.ROOT,
-                        "Strong semantic alignment (%.0f%%) with %s", semanticScore, stackSuffix));
+                highlights.add("Strong role alignment with " + stackSuffix);
             } else if (semanticScore >= 30.0) {
-                highlights.add(String.format(Locale.ROOT,
-                        "Good contextual fit (%.0f%%) with %s", semanticScore, stackSuffix));
+                highlights.add("Good role alignment with " + stackSuffix);
             }
         } else if (ruleScore >= 75.0) {
             highlights.add("Strong deterministic fit across eligibility, skills, and preferences");
