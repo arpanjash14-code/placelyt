@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
   BadgeCheck,
   Bell,
+  Bot,
   Briefcase,
   ChevronDown,
   Compass,
@@ -81,6 +82,12 @@ const navGroups: NavGroup[] = [
         label: 'Career Path',
         shortLabel: 'Career',
         icon: Compass,
+      },
+      {
+        to: '/advisor',
+        label: 'AI Career Advisor',
+        shortLabel: 'Advisor',
+        icon: Bot,
       },
     ],
   },

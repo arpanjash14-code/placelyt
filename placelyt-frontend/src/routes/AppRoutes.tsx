@@ -18,6 +18,7 @@ import VerificationPage from '../pages/verification/VerificationPage'
 import SettingsPage from '../pages/settings/SettingsPage'
 import CareerPage from '../pages/career/CareerPage'
 import CareerDetailsPage from '../pages/career/CareerDetailsPage'
+import CareerAdvisorPage from '../pages/advisor/CareerAdvisorPage'
 import RecruiterWorkspacePage from '../pages/recruiter/RecruiterWorkspacePage'
 import AdminConsolePage from '../pages/admin/AdminConsolePage'
 import AppLayout from '../components/layout/AppLayout'
@@ -56,6 +57,7 @@ function AppRoutes() {
               path="/career/:careerId"
               element={<CareerDetailsPage />}
             />
+            <Route path="/advisor" element={<CareerAdvisorPage />} />
             <Route path="/recruiter" element={<RecruiterWorkspacePage />} />
             <Route path="/admin" element={<AdminConsolePage />} />
           </Route>
