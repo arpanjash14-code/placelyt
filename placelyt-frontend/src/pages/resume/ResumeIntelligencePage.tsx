@@ -452,8 +452,38 @@ function ResumeIntelligencePage() {
             </div>
           </section>
 
-          {/* 2. Extracted Skills & 1-Click Profile Enrichment */}
+          {/* 2. Strengths & Priority Fixes (balanced pair with ATS Hygiene) */}
           <section className="resume-card">
+            <div className="resume-card-head">
+              <div>
+                <h2>Strengths &amp; Priority Fixes</h2>
+                <p className="resume-card-sub">
+                  Grounded audit of your resume structure and impact
+                </p>
+              </div>
+            </div>
+
+            <div className="resume-subsection">
+              <h3>What&apos;s Working Well</h3>
+              <ul className="resume-bullet-list good">
+                {analysis.strengths.map((item, idx) => (
+                  <li key={idx}>{item}</li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="resume-subsection">
+              <h3>High-Impact Improvements</h3>
+              <ul className="resume-bullet-list warn">
+                {analysis.improvements.map((item, idx) => (
+                  <li key={idx}>{item}</li>
+                ))}
+              </ul>
+            </div>
+          </section>
+
+          {/* 3. Extracted Skills & 1-Click Profile Enrichment (Full Width) */}
+          <section className="resume-card resume-card-wide">
             <div className="resume-card-head">
               <div>
                 <h2>
@@ -697,33 +727,8 @@ function ResumeIntelligencePage() {
             )}
           </section>
 
-          {/* 4. Strengths & Priority Improvements */}
-          <section className="resume-card">
-            <div className="resume-card-head">
-              <h2>Strengths &amp; Priority Fixes</h2>
-            </div>
-
-            <div className="resume-subsection">
-              <h3>What&apos;s Working Well</h3>
-              <ul className="resume-bullet-list good">
-                {analysis.strengths.map((item, idx) => (
-                  <li key={idx}>{item}</li>
-                ))}
-              </ul>
-            </div>
-
-            <div className="resume-subsection">
-              <h3>High-Impact Improvements</h3>
-              <ul className="resume-bullet-list warn">
-                {analysis.improvements.map((item, idx) => (
-                  <li key={idx}>{item}</li>
-                ))}
-              </ul>
-            </div>
-          </section>
-
-          {/* 5. Bullet Rewrite Coach */}
-          <section className="resume-card">
+          {/* 5. Bullet Rewrite Coach (Full Width 3-Column Strip) */}
+          <section className="resume-card resume-card-wide">
             <div className="resume-card-head">
               <div>
                 <h2>Bullet Rewrite Coach</h2>
@@ -732,11 +737,14 @@ function ResumeIntelligencePage() {
                 </p>
               </div>
             </div>
-            <ul className="resume-bullet-list coach">
+            <div className="resume-coach-grid">
               {analysis.bulletRewrites.map((tip, idx) => (
-                <li key={idx}>{tip}</li>
+                <div key={idx} className="resume-coach-item">
+                  <span className="resume-coach-step">Tip {idx + 1}</span>
+                  <p>{tip}</p>
+                </div>
               ))}
-            </ul>
+            </div>
           </section>
         </div>
       )}
