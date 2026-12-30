@@ -6,6 +6,7 @@ import com.placelyt.placelyt.dto.StudentSkillIntelligenceResponse;
 import org.springframework.stereotype.Component;
 
 import java.util.*;
+import java.util.regex.Pattern;
 
 /**
  * Deterministic Semantic Skill Intelligence engine (Phase 9.1).
@@ -626,6 +627,58 @@ public class SkillTaxonomyService {
                 suggestedNext,
                 transferableCaps
         );
+    }
+
+    private static final Set<String> CASE_SENSITIVE_SHORT_TERMS = Set.of(
+            "c", "r", "go", "next", "express", "spring", "node", "rust", "swift", "py", "js", "ts"
+    );
+
+    /**
+     * Scans free-form text (such as a parsed resume or job description) and extracts
+     * all recognized canonical skills from the Placelyt taxonomy without false-positive
+     * substring matches (e.g., "Java" won't match "JavaScript", "go" won't match "good").
+     */
+    public List<String> extractSkillsFromText(String text) {
+        if (text == null || text.isBlank()) {
+            return List.of();
+        }
+
+        LinkedHashSet<String> found = new LinkedHashSet<>();
+
+        for (SkillSpec spec : byCanonicalLower.values()) {
+            if (matchesAnyTerm(text, spec)) {
+                found.add(spec.canonicalName);
+            }
+        }
+
+        return new ArrayList<>(found);
+    }
+
+    private boolean matchesAnyTerm(String text, SkillSpec spec) {
+        if (matchesTermInText(text, spec.canonicalName)) {
+            return true;
+        }
+        for (String alias : spec.aliases) {
+            if (matchesTermInText(text, alias)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean matchesTermInText(String text, String term) {
+        if (term == null || term.isBlank()) {
+            return false;
+        }
+        String trimmed = term.trim();
+        String lower = trimmed.toLowerCase(Locale.ROOT);
+        boolean caseSensitive = CASE_SENSITIVE_SHORT_TERMS.contains(lower);
+
+        String quoted = Pattern.quote(trimmed);
+        // Use boundary guards that also treat '+', '#', and '.' as part of technical tokens
+        String regex = "(?<![A-Za-z0-9+#.])" + quoted + "(?![A-Za-z0-9+#])";
+        int flags = caseSensitive ? 0 : Pattern.CASE_INSENSITIVE;
+        return Pattern.compile(regex, flags).matcher(text).find();
     }
 
     private SkillSpec findSpec(String rawSkill) {
