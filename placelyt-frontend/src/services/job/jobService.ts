@@ -35,6 +35,37 @@ export const createJob = async (
   return response.data
 }
 
+export interface ParsedJobSearchFilters {
+  workMode: string | null
+  employmentType: string | null
+  location: string | null
+  skills: string[]
+  minSalary: number | null
+  graduationYear: number | null
+  roleKeywords: string[]
+  parserMode: string
+}
+
+export interface NaturalLanguageJobSearchResponse {
+  originalQuery: string
+  parsedFilters: ParsedJobSearchFilters
+  totalMatches: number
+  relaxedMatch: boolean
+  explanation: string
+  results: Job[]
+}
+
+export const naturalSearchJobs = async (
+  query: string,
+  limit = 25,
+): Promise<NaturalLanguageJobSearchResponse> => {
+  const response = await apiClient.post<NaturalLanguageJobSearchResponse>(
+    '/api/jobs/natural-search',
+    { query, limit },
+  )
+  return response.data
+}
+
 export const deleteJob = async (jobId: number): Promise<void> => {
   await apiClient.delete(`/api/jobs/${jobId}`)
 }

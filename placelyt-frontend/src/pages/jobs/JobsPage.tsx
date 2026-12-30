@@ -10,13 +10,20 @@ import {
   CheckCircle2,
   Clock,
   ExternalLink,
+  Loader2,
   MapPin,
   RotateCcw,
   Search,
+  Sparkles,
+  X,
 } from 'lucide-react'
 import { useAuth } from '../../context/useAuth'
 import { getApplicationsByUser } from '../../services/application/applicationService'
-import { getAllJobs } from '../../services/job/jobService'
+import {
+  getAllJobs,
+  naturalSearchJobs,
+  type NaturalLanguageJobSearchResponse,
+} from '../../services/job/jobService'
 import {
   getSavedJobs,
   saveJob,
@@ -82,6 +89,10 @@ function JobsPage() {
   const [workMode, setWorkMode] = useState('')
   const [sortBy, setSortBy] = useState<SortOption>('title')
   const [currentPage, setCurrentPage] = useState(1)
+  const [nlQuery, setNlQuery] = useState('')
+  const [nlLoading, setNlLoading] = useState(false)
+  const [nlError, setNlError] = useState('')
+  const [nlResult, setNlResult] = useState<NaturalLanguageJobSearchResponse | null>(null)
 
   const loadJobs = async () => {
     try {
@@ -143,7 +154,9 @@ function JobsPage() {
     [jobs, savedJobIds],
   )
 
-  const filteredJobs = jobs.filter((job) => {
+  const baseJobs = nlResult ? nlResult.results : jobs
+
+  const filteredJobs = baseJobs.filter((job) => {
     if (activeTab === 'saved' && !savedJobIds.has(job.id)) {
       return false
     }
@@ -151,6 +164,7 @@ function JobsPage() {
     const query = searchTerm.trim().toLowerCase()
 
     const matchesSearch =
+      query === '' ||
       job.title.toLowerCase().includes(query) ||
       job.companyName.toLowerCase().includes(query) ||
       job.location.toLowerCase().includes(query) ||
@@ -164,38 +178,69 @@ function JobsPage() {
     return matchesSearch && matchesEmploymentType && matchesWorkMode
   })
 
-  const sortedJobs = [...filteredJobs].sort((a, b) => {
-    switch (sortBy) {
-      case 'title':
-        return a.title.localeCompare(b.title)
+  const sortedJobs = nlResult && sortBy === 'title'
+    ? filteredJobs
+    : [...filteredJobs].sort((a, b) => {
+        switch (sortBy) {
+          case 'title':
+            return a.title.localeCompare(b.title)
 
-      case 'salary-asc':
-        if (a.minimumSalary === null) return 1
-        if (b.minimumSalary === null) return -1
-        return a.minimumSalary - b.minimumSalary
+          case 'salary-asc':
+            if (a.minimumSalary === null) return 1
+            if (b.minimumSalary === null) return -1
+            return a.minimumSalary - b.minimumSalary
 
-      case 'salary-desc':
-        if (a.minimumSalary === null) return 1
-        if (b.minimumSalary === null) return -1
-        return b.minimumSalary - a.minimumSalary
+          case 'salary-desc':
+            if (a.minimumSalary === null) return 1
+            if (b.minimumSalary === null) return -1
+            return b.minimumSalary - a.minimumSalary
 
-      case 'deadline':
-        if (!a.applicationDeadline) return 1
-        if (!b.applicationDeadline) return -1
-        return (
-          new Date(a.applicationDeadline).getTime() -
-          new Date(b.applicationDeadline).getTime()
-        )
+          case 'deadline':
+            if (!a.applicationDeadline) return 1
+            if (!b.applicationDeadline) return -1
+            return (
+              new Date(a.applicationDeadline).getTime() -
+              new Date(b.applicationDeadline).getTime()
+            )
 
-      default:
-        return 0
-    }
-  })
+          default:
+            return 0
+        }
+      })
 
   const totalPages = Math.ceil(sortedJobs.length / JOBS_PER_PAGE)
   const safePage = Math.min(currentPage, Math.max(1, totalPages))
   const startIndex = (safePage - 1) * JOBS_PER_PAGE
   const paginatedJobs = sortedJobs.slice(startIndex, startIndex + JOBS_PER_PAGE)
+
+  const runNaturalSearch = async (queryText: string) => {
+    const trimmed = queryText.trim()
+    if (!trimmed) {
+      setNlResult(null)
+      setNlError('')
+      return
+    }
+    setNlQuery(trimmed)
+    setNlLoading(true)
+    setNlError('')
+    try {
+      const res = await naturalSearchJobs(trimmed, 25)
+      setNlResult(res)
+      setActiveTab('all')
+      setCurrentPage(1)
+    } catch {
+      setNlError('Natural-language search could not complete. Try again or use the standard filters below.')
+    } finally {
+      setNlLoading(false)
+    }
+  }
+
+  const clearNaturalSearch = () => {
+    setNlQuery('')
+    setNlResult(null)
+    setNlError('')
+    setCurrentPage(1)
+  }
 
   const handleTabChange = (tab: ViewTab) => {
     setActiveTab(tab)
@@ -344,6 +389,127 @@ function JobsPage() {
           <span>{saveError}</span>
         </div>
       )}
+
+      <section className="jobs-nl-card" aria-label="Natural language job search">
+        <form
+          className="jobs-nl-form"
+          onSubmit={(e) => {
+            e.preventDefault()
+            void runNaturalSearch(nlQuery)
+          }}
+        >
+          <div className="jobs-nl-input-wrap">
+            <Sparkles size={16} className="jobs-nl-icon" aria-hidden="true" />
+            <input
+              type="text"
+              className="jobs-nl-input"
+              value={nlQuery}
+              onChange={(e) => setNlQuery(e.target.value)}
+              placeholder='Ask in plain English — e.g. "remote Java backend internships in Bangalore"'
+              aria-label="Natural language career search"
+            />
+            {nlQuery && (
+              <button
+                type="button"
+                className="jobs-nl-clear"
+                onClick={clearNaturalSearch}
+                aria-label="Clear smart search"
+              >
+                <X size={14} />
+              </button>
+            )}
+          </div>
+          <button
+            type="submit"
+            className="jobs-nl-btn"
+            disabled={nlLoading || !nlQuery.trim()}
+          >
+            {nlLoading ? (
+              <>
+                <Loader2 size={15} className="jobs-spin" />
+                Searching...
+              </>
+            ) : (
+              <>
+                <Sparkles size={15} />
+                Smart Search
+              </>
+            )}
+          </button>
+        </form>
+
+        <div className="jobs-nl-examples">
+          <span>Try:</span>
+          {[
+            'Remote Java backend internships',
+            'Hybrid React roles in Bangalore',
+            'Full-time backend above 10 LPA',
+          ].map((sample) => (
+            <button
+              key={sample}
+              type="button"
+              className="jobs-nl-pill"
+              onClick={() => void runNaturalSearch(sample)}
+            >
+              {sample}
+            </button>
+          ))}
+        </div>
+
+        {nlError && (
+          <div className="jobs-save-error" role="alert">
+            <AlertCircle size={15} />
+            <span>{nlError}</span>
+          </div>
+        )}
+
+        {nlResult && (
+          <div className={`jobs-nl-summary ${nlResult.relaxedMatch ? 'is-relaxed' : ''}`}>
+            <div className="jobs-nl-summary-head">
+              <span>{nlResult.explanation}</span>
+              <button
+                type="button"
+                className="jobs-nl-reset"
+                onClick={clearNaturalSearch}
+              >
+                Reset to all jobs
+              </button>
+            </div>
+            <div className="jobs-nl-chips">
+              {nlResult.parsedFilters.workMode && (
+                <span className="jobs-nl-chip">
+                  Work Mode: {formatLabel(nlResult.parsedFilters.workMode)}
+                </span>
+              )}
+              {nlResult.parsedFilters.employmentType && (
+                <span className="jobs-nl-chip">
+                  Type: {formatLabel(nlResult.parsedFilters.employmentType)}
+                </span>
+              )}
+              {nlResult.parsedFilters.location && (
+                <span className="jobs-nl-chip">
+                  Location: {nlResult.parsedFilters.location}
+                </span>
+              )}
+              {nlResult.parsedFilters.minSalary !== null && (
+                <span className="jobs-nl-chip">
+                  Min Salary: {formatMoney(nlResult.parsedFilters.minSalary)}
+                </span>
+              )}
+              {nlResult.parsedFilters.graduationYear !== null && (
+                <span className="jobs-nl-chip">
+                  Batch: {nlResult.parsedFilters.graduationYear}
+                </span>
+              )}
+              {nlResult.parsedFilters.skills.map((skill) => (
+                <span key={skill} className="jobs-nl-chip is-skill">
+                  Skill: {skill}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+      </section>
 
       <section className="jobs-toolbar" aria-label="Filter and sort jobs">
         <div className="jobs-field jobs-field--search">
