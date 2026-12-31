@@ -8,7 +8,8 @@ import java.time.LocalDateTime;
 @Table(
         name = "inbox_messages",
         indexes = {
-                @Index(name = "idx_inbox_user_created", columnList = "user_id, created_at")
+                @Index(name = "idx_inbox_user_created", columnList = "user_id, created_at"),
+                @Index(name = "idx_inbox_user_read", columnList = "user_id, is_read")
         }
 )
 public class InboxMessage {

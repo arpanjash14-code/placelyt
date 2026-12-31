@@ -7,7 +7,10 @@ import java.time.LocalDateTime;
 @Entity
 @Table(
         name = "student_documents",
-        uniqueConstraints = @UniqueConstraint(columnNames = {"user_id", "document_type"})
+        uniqueConstraints = @UniqueConstraint(columnNames = {"user_id", "document_type"}),
+        indexes = {
+                @Index(name = "idx_student_docs_status", columnList = "status")
+        }
 )
 public class StudentDocument {
 

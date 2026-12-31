@@ -11,6 +11,9 @@ import java.time.LocalDateTime;
                 @UniqueConstraint(
                         columnNames = {"user_id", "job_id"}
                 )
+        },
+        indexes = {
+                @Index(name = "idx_saved_jobs_user_saved_at", columnList = "user_id, saved_at")
         }
 )
 public class SavedJob {

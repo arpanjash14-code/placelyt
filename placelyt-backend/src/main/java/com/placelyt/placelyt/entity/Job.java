@@ -13,6 +13,7 @@ import java.util.List;
         indexes = {
                 @Index(name = "idx_jobs_company_id", columnList = "company_id"),
                 @Index(name = "idx_jobs_status", columnList = "status"),
+                @Index(name = "idx_jobs_status_deadline", columnList = "status, application_deadline"),
                 @Index(name = "idx_jobs_application_deadline", columnList = "application_deadline"),
                 @Index(name = "idx_jobs_employment_type", columnList = "employment_type"),
                 @Index(name = "idx_jobs_work_mode", columnList = "work_mode"),
