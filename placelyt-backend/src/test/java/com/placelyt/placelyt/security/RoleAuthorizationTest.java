@@ -2,6 +2,7 @@
 package com.placelyt.placelyt.security;
 
 import com.placelyt.placelyt.config.JwtAuthenticationFilter;
+import com.placelyt.placelyt.config.RateLimitingFilter;
 import com.placelyt.placelyt.controller.CompanyController;
 import com.placelyt.placelyt.controller.SkillController;
 import com.placelyt.placelyt.controller.UserController;
@@ -56,6 +57,9 @@ class RoleAuthorizationTest {
 
     @MockitoBean
     private JwtAuthenticationFilter jwtAuthenticationFilter;
+
+    @MockitoBean
+    private RateLimitingFilter rateLimitingFilter;
 
     // Test-only method security configuration
 

@@ -11,3 +11,8 @@ Thumbs.db
 
 # Local dev document uploads
 uploads/
+
+# Environment & local secret files
+.env
+.env.*
+!.env.example

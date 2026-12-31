@@ -3,6 +3,7 @@ package com.placelyt.placelyt.service;
 import com.placelyt.placelyt.ai.embedding.EmbeddingResult;
 import com.placelyt.placelyt.ai.embedding.EmbeddingService;
 import com.placelyt.placelyt.ai.embedding.VectorMath;
+import com.placelyt.placelyt.ai.guardrail.AiGuardrailService;
 import com.placelyt.placelyt.dto.JobResponse;
 import com.placelyt.placelyt.dto.NaturalLanguageJobSearchResponse;
 import com.placelyt.placelyt.dto.ParsedJobSearchFilters;
@@ -73,18 +74,29 @@ public class NaturalLanguageSearchService {
     private final JobService jobService;
     private final SkillTaxonomyService skillTaxonomyService;
     private final EmbeddingService embeddingService;
+    private final AiGuardrailService aiGuardrailService;
 
     public NaturalLanguageSearchService(
             JobService jobService,
             SkillTaxonomyService skillTaxonomyService,
             EmbeddingService embeddingService) {
+        this(jobService, skillTaxonomyService, embeddingService, new AiGuardrailService());
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public NaturalLanguageSearchService(
+            JobService jobService,
+            SkillTaxonomyService skillTaxonomyService,
+            EmbeddingService embeddingService,
+            AiGuardrailService aiGuardrailService) {
         this.jobService = jobService;
         this.skillTaxonomyService = skillTaxonomyService;
         this.embeddingService = embeddingService;
+        this.aiGuardrailService = aiGuardrailService;
     }
 
     public ParsedJobSearchFilters parseQuery(String rawQuery) {
-        String query = rawQuery == null ? "" : rawQuery.trim();
+        String query = aiGuardrailService.sanitizeUserInput(rawQuery, AiGuardrailService.MAX_SEARCH_QUERY_CHARS);
         String lower = query.toLowerCase(Locale.ROOT);
 
         WorkMode workMode = extractWorkMode(lower);
