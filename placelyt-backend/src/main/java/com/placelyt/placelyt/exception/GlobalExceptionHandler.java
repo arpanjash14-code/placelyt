@@ -358,7 +358,7 @@ public class GlobalExceptionHandler {
         Map<String, String> error = new HashMap<>();
         error.put("error", "Uploaded file exceeds the maximum allowed size limit");
 
-        return new ResponseEntity<>(error, HttpStatus.PAYLOAD_TOO_LARGE);
+        return new ResponseEntity<>(error, HttpStatus.CONTENT_TOO_LARGE);
     }
 
     @ExceptionHandler(AccessDeniedException.class)
