@@ -41,3 +41,10 @@ export async function uploadApplicationResume(
   )
   return response.data
 }
+
+export async function fetchApplicationResumeBlob(resumeUrl: string): Promise<Blob> {
+  const response = await apiClient.get<Blob>(resumeUrl, {
+    responseType: 'blob',
+  })
+  return response.data
+}

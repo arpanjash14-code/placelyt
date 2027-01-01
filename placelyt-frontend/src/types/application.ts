@@ -26,4 +26,14 @@ export interface Application {
   resumeUrl: string | null
   portfolioUrl?: string | null
   notes: string | null
+  studentName?: string | null
+  studentEmail?: string | null
+  studentCollege?: string | null
+  studentDegree?: string | null
+  studentBranch?: string | null
+  studentCgpa?: number | null
+  studentGraduationYear?: number | null
+  studentVerified?: boolean | null
+  studentSkills?: string[] | null
+  matchPercentage?: number | null
 }

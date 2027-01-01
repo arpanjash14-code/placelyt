@@ -66,6 +66,14 @@ export const naturalSearchJobs = async (
   return response.data
 }
 
+export const updateJob = async (
+  jobId: number,
+  payload: JobCreateRequest,
+): Promise<Job> => {
+  const response = await apiClient.put<Job>(`/api/jobs/${jobId}`, payload)
+  return response.data
+}
+
 export const deleteJob = async (jobId: number): Promise<void> => {
   await apiClient.delete(`/api/jobs/${jobId}`)
 }

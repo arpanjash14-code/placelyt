@@ -284,6 +284,18 @@ public class JobService {
         );
 
         existingJob.setStatus(request.getStatus());
+        ApplicationMode mode = request.getApplicationMode() != null
+                ? request.getApplicationMode()
+                : ApplicationMode.IN_PLATFORM;
+        existingJob.setApplicationMode(mode);
+        existingJob.setExternalApplyUrl(
+                mode == ApplicationMode.EXTERNAL_PORTAL && request.getExternalApplyUrl() != null
+                        ? request.getExternalApplyUrl().trim()
+                        : null
+        );
+        existingJob.setRequireResume(request.getRequireResume());
+        existingJob.setRequireCoverLetter(request.getRequireCoverLetter());
+        existingJob.setRequirePortfolioUrl(request.getRequirePortfolioUrl());
 
         jobEligibleBranchRepository.deleteByJobId(jobId);
         jobRequiredSkillRepository.deleteByJobId(jobId);

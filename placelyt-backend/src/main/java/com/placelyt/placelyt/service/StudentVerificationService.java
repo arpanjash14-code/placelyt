@@ -65,6 +65,28 @@ public class StudentVerificationService {
         return buildSummary(student);
     }
 
+    @Transactional(readOnly = true)
+    public boolean isUserVerified(Long userId) {
+        if (userId == null) {
+            return false;
+        }
+        int profileCompleteness = studentProfileRepository
+                .findByUserId(userId)
+                .map(this::calculateProfileCompleteness)
+                .orElse(0);
+        if (profileCompleteness < 100) {
+            return false;
+        }
+        long verifiedCount = studentDocumentRepository
+                .findByUserIdOrderByDocumentTypeAsc(userId)
+                .stream()
+                .filter(doc -> doc.getStatus() == DocumentVerificationStatus.VERIFIED)
+                .map(StudentDocument::getDocumentType)
+                .distinct()
+                .count();
+        return verifiedCount == DocumentType.values().length;
+    }
+
     @Transactional
     public StudentDocumentResponse uploadDocument(DocumentType documentType, MultipartFile file) {
         User student = requireCurrentStudent();

@@ -47,6 +47,8 @@ export interface JobCreateRequest {
   minimumCgpa?: number
   requiredDegree?: string
   eligibleGraduationYear?: number
+  eligibleBranches?: string[]
+  requiredSkillIds?: number[]
   applicationDeadline?: string
   status?: string
   applicationMode: ApplicationMode

@@ -9,15 +9,22 @@ import com.placelyt.placelyt.entity.ApplicationStatus;
 import com.placelyt.placelyt.entity.InboxMessageType;
 import com.placelyt.placelyt.entity.Job;
 import com.placelyt.placelyt.entity.JobStatus;
+import com.placelyt.placelyt.entity.Preference;
+import com.placelyt.placelyt.entity.StudentProfile;
 import com.placelyt.placelyt.entity.User;
+import com.placelyt.placelyt.entity.UserSkill;
 import com.placelyt.placelyt.exception.ApplicationNotFoundException;
 import com.placelyt.placelyt.exception.ApplicationOwnershipException;
 import com.placelyt.placelyt.exception.DuplicateApplicationException;
 import com.placelyt.placelyt.exception.InvalidApplicationStatusTransitionException;
 import com.placelyt.placelyt.exception.JobNotFoundException;
 import com.placelyt.placelyt.exception.JobNotOpenException;
+import com.placelyt.placelyt.matching.JobMatchingEngine;
 import com.placelyt.placelyt.repository.ApplicationRepository;
 import com.placelyt.placelyt.repository.JobRepository;
+import com.placelyt.placelyt.repository.PreferenceRepository;
+import com.placelyt.placelyt.repository.StudentProfileRepository;
+import com.placelyt.placelyt.repository.UserSkillRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -37,6 +44,11 @@ public class ApplicationService {
     private final EligibilityService eligibilityService;
     private final AuthenticatedUserService authenticatedUserService;
     private InboxService inboxService;
+    private StudentProfileRepository studentProfileRepository;
+    private UserSkillRepository userSkillRepository;
+    private PreferenceRepository preferenceRepository;
+    private JobMatchingEngine jobMatchingEngine;
+    private StudentVerificationService studentVerificationService;
 
     public ApplicationService(
             ApplicationRepository applicationRepository,
@@ -53,6 +65,31 @@ public class ApplicationService {
     @Autowired(required = false)
     public void setInboxService(InboxService inboxService) {
         this.inboxService = inboxService;
+    }
+
+    @Autowired(required = false)
+    public void setStudentProfileRepository(StudentProfileRepository studentProfileRepository) {
+        this.studentProfileRepository = studentProfileRepository;
+    }
+
+    @Autowired(required = false)
+    public void setUserSkillRepository(UserSkillRepository userSkillRepository) {
+        this.userSkillRepository = userSkillRepository;
+    }
+
+    @Autowired(required = false)
+    public void setPreferenceRepository(PreferenceRepository preferenceRepository) {
+        this.preferenceRepository = preferenceRepository;
+    }
+
+    @Autowired(required = false)
+    public void setJobMatchingEngine(JobMatchingEngine jobMatchingEngine) {
+        this.jobMatchingEngine = jobMatchingEngine;
+    }
+
+    @Autowired(required = false)
+    public void setStudentVerificationService(StudentVerificationService studentVerificationService) {
+        this.studentVerificationService = studentVerificationService;
     }
 
     /**
@@ -207,7 +244,7 @@ public class ApplicationService {
         return applicationRepository
                 .findByJob_Company_Id(recruiter.getCompany().getId())
                 .stream()
-                .map(this::toResponse)
+                .map(this::toEnrichedResponse)
                 .toList();
     }
 
@@ -225,6 +262,10 @@ public class ApplicationService {
                 authenticatedUserService.getCurrentUser();
 
         requireApplicationAccess(currentUser, application);
+
+        if (hasRole(currentUser, ROLE_RECRUITER)) {
+            return toEnrichedResponse(application);
+        }
 
         return toResponse(application);
     }
@@ -292,7 +333,7 @@ public class ApplicationService {
             );
         }
 
-        return toResponse(savedApplication);
+        return toEnrichedResponse(savedApplication);
     }
 
     /**
@@ -516,5 +557,68 @@ public class ApplicationService {
                 application.getPortfolioUrl(),
                 application.getNotes()
         );
+    }
+
+    /**
+     * Enriches an application DTO with candidate profile, verification badge,
+     * top skills, and deterministic match percentage for recruiter review.
+     */
+    private ApplicationResponse toEnrichedResponse(Application application) {
+        ApplicationResponse response = toResponse(application);
+        User applicant = application.getUser();
+        if (applicant == null) {
+            return response;
+        }
+
+        Long applicantId = applicant.getId();
+        response.setStudentEmail(applicant.getEmail());
+        response.setStudentName(applicant.getName());
+
+        StudentProfile profile = null;
+        if (studentProfileRepository != null && applicantId != null) {
+            profile = studentProfileRepository.findByUserId(applicantId).orElse(null);
+            if (profile != null) {
+                if (profile.getFullName() != null && !profile.getFullName().isBlank()) {
+                    response.setStudentName(profile.getFullName());
+                }
+                response.setStudentCollege(profile.getCollege());
+                response.setStudentDegree(profile.getDegree());
+                response.setStudentBranch(profile.getBranch());
+                response.setStudentCgpa(profile.getCgpa());
+                response.setStudentGraduationYear(profile.getGraduationYear());
+            }
+        }
+
+        List<UserSkill> userSkills = List.of();
+        if (userSkillRepository != null && applicantId != null) {
+            userSkills = userSkillRepository.findByUserId(applicantId);
+            List<String> topSkills = userSkills.stream()
+                    .filter(us -> us.getSkill() != null && us.getSkill().getName() != null)
+                    .map(us -> us.getSkill().getName())
+                    .distinct()
+                    .limit(8)
+                    .toList();
+            response.setStudentSkills(topSkills);
+        }
+
+        if (studentVerificationService != null && applicantId != null) {
+            response.setStudentVerified(studentVerificationService.isUserVerified(applicantId));
+        }
+
+        if (jobMatchingEngine != null && application.getJob() != null) {
+            Preference preference = preferenceRepository != null && applicantId != null
+                    ? preferenceRepository.findByUserId(applicantId).orElse(null)
+                    : null;
+            double rawScore = jobMatchingEngine.calculateMatchScore(
+                    profile,
+                    preference,
+                    userSkills,
+                    application.getJob()
+            );
+            int bounded = (int) Math.round(Math.max(0.0, Math.min(100.0, rawScore)));
+            response.setMatchPercentage(bounded);
+        }
+
+        return response;
     }
 }
