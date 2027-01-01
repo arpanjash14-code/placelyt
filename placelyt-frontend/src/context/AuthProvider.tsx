@@ -5,6 +5,7 @@ import { UNAUTHORIZED_EVENT } from '../services/api/apiClient'
 import {
   login as loginRequest,
   loginDemo as loginDemoRequest,
+  loginRecruiterDemo as loginRecruiterDemoRequest,
   register as registerRequest,
 } from '../services/auth/authService'
 import { getCurrentUser } from '../services/user/userService'
@@ -109,6 +110,11 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     await establishSession(response.token)
   }
 
+  const loginRecruiterDemo = async () => {
+    const response = await loginRecruiterDemoRequest()
+    await establishSession(response.token)
+  }
+
   const register = async (
     userData: RegisterRequest,
   ): Promise<RegisterResponse> => {
@@ -122,6 +128,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     isInitializing,
     login,
     loginDemo,
+    loginRecruiterDemo,
     register,
     logout,
     refreshUser,

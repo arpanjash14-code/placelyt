@@ -19,19 +19,22 @@ public class AuthenticationService {
     private final CustomUserDetailsService customUserDetailsService;
     private final boolean demoEnabled;
     private final String demoEmail;
+    private final String recruiterDemoEmail;
 
     public AuthenticationService(
             AuthenticationManager authenticationManager,
             JwtService jwtService,
             CustomUserDetailsService customUserDetailsService,
             @Value("${app.demo.enabled:true}") boolean demoEnabled,
-            @Value("${app.demo.email:demo@placelyt.dev}") String demoEmail
+            @Value("${app.demo.email:demo@placelyt.dev}") String demoEmail,
+            @Value("${app.demo.recruiter-email:recruiter-demo@placelyt.dev}") String recruiterDemoEmail
     ) {
         this.authenticationManager = authenticationManager;
         this.jwtService = jwtService;
         this.customUserDetailsService = customUserDetailsService;
         this.demoEnabled = demoEnabled;
         this.demoEmail = demoEmail;
+        this.recruiterDemoEmail = recruiterDemoEmail;
     }
 
     public LoginResponse login(LoginRequest request) {
@@ -53,10 +56,18 @@ public class AuthenticationService {
     }
 
     public LoginResponse loginDemo() {
+        return issueDemoToken(demoEmail);
+    }
+
+    public LoginResponse loginRecruiterDemo() {
+        return issueDemoToken(recruiterDemoEmail);
+    }
+
+    private LoginResponse issueDemoToken(String email) {
         if (!demoEnabled) {
             throw new InvalidCredentialsException("Demo login is disabled");
         }
-        UserDetails userDetails = customUserDetailsService.loadUserByUsername(demoEmail);
+        UserDetails userDetails = customUserDetailsService.loadUserByUsername(email);
         String token = jwtService.generateToken(userDetails);
         return new LoginResponse(token);
     }

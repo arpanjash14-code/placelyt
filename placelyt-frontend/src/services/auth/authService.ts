@@ -25,6 +25,13 @@ export const loginDemo = async (): Promise<LoginResponse> => {
   return response.data
 }
 
+export const loginRecruiterDemo = async (): Promise<LoginResponse> => {
+  const response = await apiClient.post<LoginResponse>(
+    '/api/auth/demo/recruiter',
+  )
+  return response.data
+}
+
 export const register = async (
   userData: RegisterRequest,
 ): Promise<RegisterResponse> => {

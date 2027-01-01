@@ -21,6 +21,7 @@ public class DemoDataSeeder implements CommandLineRunner {
 
     private final boolean demoEnabled;
     private final String demoEmail;
+    private final String recruiterDemoEmail;
 
     private final UserRepository userRepository;
     private final StudentProfileRepository studentProfileRepository;
@@ -39,6 +40,7 @@ public class DemoDataSeeder implements CommandLineRunner {
     public DemoDataSeeder(
             @Value("${app.demo.enabled:true}") boolean demoEnabled,
             @Value("${app.demo.email:demo@placelyt.dev}") String demoEmail,
+            @Value("${app.demo.recruiter-email:recruiter-demo@placelyt.dev}") String recruiterDemoEmail,
             UserRepository userRepository,
             StudentProfileRepository studentProfileRepository,
             EducationRepository educationRepository,
@@ -55,6 +57,7 @@ public class DemoDataSeeder implements CommandLineRunner {
     ) {
         this.demoEnabled = demoEnabled;
         this.demoEmail = demoEmail;
+        this.recruiterDemoEmail = recruiterDemoEmail;
         this.userRepository = userRepository;
         this.studentProfileRepository = studentProfileRepository;
         this.educationRepository = educationRepository;
@@ -77,10 +80,14 @@ public class DemoDataSeeder implements CommandLineRunner {
             return;
         }
 
-        if (userRepository.findByEmail(demoEmail).isPresent()) {
-            return;
+        if (userRepository.findByEmail(demoEmail).isEmpty()) {
+            seedStudentDemo();
         }
 
+        seedRecruiterDemoIfMissing();
+    }
+
+    private void seedStudentDemo() {
         log.info("Seeding Placelyt demo student account ({})...", demoEmail);
 
         // 1. Demo student user (random password — logged in via POST /api/auth/demo)
@@ -238,6 +245,31 @@ public class DemoDataSeeder implements CommandLineRunner {
                 "Received campus pre-placement offer.");
 
         log.info("Demo student account seeded successfully.");
+    }
+
+    private void seedRecruiterDemoIfMissing() {
+        if (userRepository.findByEmail(recruiterDemoEmail).isPresent()) {
+            return;
+        }
+
+        Company nova = getOrCreateCompany(
+                "NovaStack Systems", "SaaS & Developer Tools",
+                "https://novastack.example.com", "Bengaluru", "200-500", 2019
+        );
+
+        User recruiterDemo = new User();
+        recruiterDemo.setName("Meera Nair");
+        recruiterDemo.setEmail(recruiterDemoEmail);
+        recruiterDemo.setPassword(passwordEncoder.encode(UUID.randomUUID().toString()));
+        recruiterDemo.setRole("RECRUITER");
+        recruiterDemo.setEmailVerified(true);
+        recruiterDemo.setEmailVerifiedAt(LocalDateTime.now());
+        recruiterDemo.setApprovalStatus(RecruiterApprovalStatus.APPROVED);
+        recruiterDemo.setReviewedAt(LocalDateTime.now());
+        recruiterDemo.setCompany(nova);
+        userRepository.save(recruiterDemo);
+
+        log.info("Seeded Placelyt demo recruiter account ({}) for {}.", recruiterDemoEmail, nova.getName());
     }
 
     private Skill getOrCreateSkill(String name, String category) {

@@ -42,6 +42,13 @@ public class AuthController {
         );
     }
 
+    @PostMapping("/demo/recruiter")
+    public ResponseEntity<LoginResponse> loginRecruiterDemo() {
+        return ResponseEntity.ok(
+                authenticationService.loginRecruiterDemo()
+        );
+    }
+
     @PostMapping("/forgot-password")
     public ResponseEntity<MessageResponse> forgotPassword(
             @Valid @RequestBody ForgotPasswordRequest request

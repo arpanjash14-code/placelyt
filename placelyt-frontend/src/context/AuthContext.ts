@@ -13,6 +13,7 @@ export interface AuthContextType {
   isInitializing: boolean
   login: (credentials: LoginRequest) => Promise<void>
   loginDemo: () => Promise<void>
+  loginRecruiterDemo: () => Promise<void>
   register: (userData: RegisterRequest) => Promise<RegisterResponse>
   logout: () => void
   refreshUser: () => Promise<void>

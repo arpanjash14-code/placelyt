@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { ArrowRight, Eye, EyeOff, Moon, Sparkles, Sun } from 'lucide-react'
+import { ArrowRight, Briefcase, Eye, EyeOff, Moon, Sparkles, Sun } from 'lucide-react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/useAuth'
 import { useTheme } from '../../context/useTheme'
@@ -13,7 +13,7 @@ interface LoginLocationState {
 }
 
 function LoginPage() {
-  const { login, loginDemo } = useAuth()
+  const { login, loginDemo, loginRecruiterDemo } = useAuth()
   const { theme, toggleTheme } = useTheme()
   const navigate = useNavigate()
   const location = useLocation()
@@ -22,8 +22,9 @@ function LoginPage() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [isLoading, setIsLoading] = useState(false)
-  const [isDemoLoading, setIsDemoLoading] = useState(false)
+  const [demoLoadingRole, setDemoLoadingRole] = useState<'student' | 'recruiter' | null>(null)
   const [showPassword, setShowPassword] = useState(false)
+  const isDemoLoading = demoLoadingRole !== null
 
   const state = location.state as LoginLocationState | null
   const redirectPath = state?.from?.pathname ?? '/dashboard'
@@ -46,15 +47,29 @@ function LoginPage() {
 
   const handleDemoLogin = async () => {
     setError('')
-    setIsDemoLoading(true)
+    setDemoLoadingRole('student')
 
     try {
       await loginDemo()
       navigate('/dashboard', { replace: true })
     } catch {
-      setError('Demo account is currently unavailable. Please sign in manually.')
+      setError('Student demo account is currently unavailable. Please sign in manually.')
     } finally {
-      setIsDemoLoading(false)
+      setDemoLoadingRole(null)
+    }
+  }
+
+  const handleRecruiterDemoLogin = async () => {
+    setError('')
+    setDemoLoadingRole('recruiter')
+
+    try {
+      await loginRecruiterDemo()
+      navigate('/recruiter', { replace: true })
+    } catch {
+      setError('Recruiter demo account is currently unavailable. Please sign in manually.')
+    } finally {
+      setDemoLoadingRole(null)
     }
   }
 
@@ -88,17 +103,28 @@ function LoginPage() {
           </div>
 
           <div className="auth-demo-box">
-            <button
-              type="button"
-              className="auth-demo-btn"
-              onClick={handleDemoLogin}
-              disabled={isDemoLoading || isLoading}
-            >
-              <Sparkles size={17} />
-              {isDemoLoading ? 'Loading Demo Account...' : 'Try Demo Account'}
-            </button>
+            <div className="auth-demo-grid">
+              <button
+                type="button"
+                className="auth-demo-btn"
+                onClick={handleDemoLogin}
+                disabled={isDemoLoading || isLoading}
+              >
+                <Sparkles size={16} />
+                {demoLoadingRole === 'student' ? 'Loading...' : 'Student Demo'}
+              </button>
+              <button
+                type="button"
+                className="auth-demo-btn auth-demo-btn--secondary"
+                onClick={handleRecruiterDemoLogin}
+                disabled={isDemoLoading || isLoading}
+              >
+                <Briefcase size={16} />
+                {demoLoadingRole === 'recruiter' ? 'Loading...' : 'Recruiter Demo'}
+              </button>
+            </div>
             <p className="auth-demo-caption">
-              Instant 1-click access with sample skills, jobs, applications & AI roadmap.
+              Instant 1-click access to explore the Student or Recruiter workspace.
             </p>
           </div>
 
